@@ -1,7 +1,9 @@
 import React from 'react';
 import type { BitCellDescriptor } from '../engine/types';
+import type { Language } from '../i18n/bangla';
 
 interface BitRegisterStripProps {
+  lang?: Language;
   title?: string;
   subtitle?: string;
   cells: BitCellDescriptor[];
@@ -22,8 +24,9 @@ function friendlyWeight(cell: BitCellDescriptor, isSignedMsb: boolean): string {
 }
 
 export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
-  title = 'MSB & LSB Bit Diagram',
-  subtitle = 'Tap any 0 or 1 box below to flip that bit and see how the number changes.',
+  lang = 'en',
+  title,
+  subtitle,
   cells,
   msb,
   lsb,
@@ -32,22 +35,31 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
   truncatedDisplay = false,
   onToggleBit,
 }) => {
+  const bn = lang === 'bn';
+  const resolvedTitle = title ?? (bn ? 'MSB ও LSB বিট চিত্র' : 'MSB & LSB Bit Diagram');
+  const resolvedSubtitle =
+    subtitle ??
+    (bn
+      ? 'নিচের যেকোনো 0 বা 1 ঘরে ক্লিক করে বিট পরিবর্তন করে দেখুন সংখ্যার মান কীভাবে বদলায়।'
+      : 'Tap any 0 or 1 box below to flip that bit and see how the number changes.');
+
   const intCells = cells.filter((c) => !c.isFractional);
   const fracCells = cells.filter((c) => c.isFractional);
 
   return (
-    <section className="panel" aria-label={title}>
+    <section className="panel" aria-label={resolvedTitle}>
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{title}</h2>
-          <p className="panel-desc">{subtitle}</p>
+          <h2 className="panel-title">{resolvedTitle}</h2>
+          <p className="panel-desc">{resolvedSubtitle}</p>
         </div>
         <div className="topbar-actions">
           <span className="pill-tag badge-msb">
-            MSB = {msb.bit} (value {isSignedTwos ? `-${msb.weightDecimal}` : msb.weightDecimal})
+            MSB = {msb.bit} ({bn ? 'স্থানীয় মান' : 'value'}{' '}
+            {isSignedMsos(isSignedTwos, msb.weightDecimal)})
           </span>
           <span className="pill-tag badge-lsb">
-            LSB = {lsb.bit} (value {lsb.weightDecimal})
+            LSB = {lsb.bit} ({bn ? 'স্থানীয় মান' : 'value'} {lsb.weightDecimal})
           </span>
         </div>
       </div>
@@ -94,7 +106,7 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
 
           {fracCells.length > 0 && (
             <>
-              <div className="bit-radix-point" aria-label="Decimal point">
+              <div className="bit-radix-point" aria-label="Radix point">
                 .
               </div>
               {fracCells.map((cell, idx) => {
@@ -129,8 +141,9 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
 
       {truncatedDisplay && (
         <p className="field-meta">
-          Showing the first 32 bits for readability; the MSB and LSB badges above show the true
-          outermost bits.
+          {bn
+            ? 'পড়ার সুবিধার জন্য প্রথম ৩২টি বিট দেখানো হচ্ছে; ওপরের MSB ও LSB ব্যাজে প্রকৃত প্রান্তিক বিট দেখানো হয়েছে।'
+            : 'Showing the first 32 bits for readability; the MSB and LSB badges above show the true outermost bits.'}
         </p>
       )}
 
@@ -138,25 +151,54 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
         <div className="legend-item">
           <span className="pill-tag badge-msb">MSB</span>
           <div>
-            <strong>Most Significant Bit (Leftmost):</strong> Has the largest place value (
-            <code>{isSignedTwos ? `-${msb.weightDecimal}` : msb.weightDecimal}</code>).{' '}
-            {isSignedTwos
-              ? 'In 2\'s complement, MSB is also the Sign Bit (1 means negative, 0 means positive).'
-              : 'Changing this bit changes the total more than any other bit.'}
+            {bn ? (
+              <>
+                <strong>সর্বোচ্চ গুরুত্বের বিট (বাম প্রান্তের MSB):</strong> এই বিটটির স্থানীয় মান
+                সবচেয়ে বেশি (
+                <code>{isSignedTwos ? `-${msb.weightDecimal}` : msb.weightDecimal}</code>)।{' '}
+                {isSignedTwos
+                  ? '২-এর পরিপূরক পদ্ধতিতে MSB চিহ্ন বিট (Sign Bit) হিসেবে কাজ করে — 1 হলে সংখ্যাটি ঋণাত্মক এবং 0 হলে ধনাত্মক।'
+                  : 'এই বিটটি পরিবর্তন করলে সংখ্যার মানের সবচেয়ে বড় পরিবর্তন ঘটে।'}
+              </>
+            ) : (
+              <>
+                <strong>Most Significant Bit (Leftmost):</strong> Has the largest place value (
+                <code>{isSignedTwos ? `-${msb.weightDecimal}` : msb.weightDecimal}</code>).{' '}
+                {isSignedTwos
+                  ? "In 2's complement, MSB is also the Sign Bit (1 means negative, 0 means positive)."
+                  : 'Changing this bit changes the total more than any other bit.'}
+              </>
+            )}
           </div>
         </div>
 
         <div className="legend-item">
           <span className="pill-tag badge-lsb">LSB</span>
           <div>
-            <strong>Least Significant Bit (Rightmost):</strong> Has the smallest place value (
-            <code>{lsb.weightDecimal}</code>).{' '}
-            {hasFraction
-              ? 'Here it represents the smallest fraction step, while the bit just left of the dot (value 1) is the ones place.'
-              : 'For whole numbers, LSB tells you if the number is even (0) or odd (1).'}
+            {bn ? (
+              <>
+                <strong>সর্বনিম্ন গুরুত্বের বিট (ডান প্রান্তের LSB):</strong> এই বিটটির স্থানীয় মান
+                সবচেয়ে কম (<code>{lsb.weightDecimal}</code>)।{' '}
+                {hasFraction
+                  ? 'এখানে ভগ্নাংশ থাকায় এটি সবচেয়ে ক্ষুদ্র ভগ্নাংশের ঘর নির্দেশ করছে, আর বিন্দুর ঠিক বামের ঘরটি (মান 1) হলো পূর্ণসংখ্যার এককের ঘর।'
+                  : 'পূর্ণসংখ্যার ক্ষেত্রে সর্বডানের এই LSB বিট দেখেই বোঝা যায় সংখ্যাটি জোড় (0) নাকি বিজোড় (1)।'}
+              </>
+            ) : (
+              <>
+                <strong>Least Significant Bit (Rightmost):</strong> Has the smallest place value (
+                <code>{lsb.weightDecimal}</code>).{' '}
+                {hasFraction
+                  ? 'Here it represents the smallest fraction step, while the bit just left of the dot (value 1) is the ones place.'
+                  : 'For whole numbers, LSB tells you if the number is even (0) or odd (1).'}
+              </>
+            )}
           </div>
         </div>
       </div>
     </section>
   );
 };
+
+function isSignedMsos(isSigned: boolean, dec: string): string {
+  return isSigned ? `-${dec}` : dec;
+}

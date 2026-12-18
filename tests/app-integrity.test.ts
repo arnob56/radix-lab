@@ -137,4 +137,50 @@ describe('UI Component Anti-Slop & Accessibility Integrity', () => {
     expect(truncatedBaseHtml).toContain('Truncated to 8');
     expect(truncatedBaseHtml).not.toContain('Rounded to 8');
   });
+
+  it('renders authentic Bangladeshi ICT Bangla terminology across BaseConversionView and ComplementView when lang is bn', () => {
+    const bnBaseHtml = renderToStaticMarkup(
+      React.createElement(BaseConversionView, {
+        lang: 'bn',
+        inputValue: '25.625',
+        fromBase: 10,
+        toBase: 2,
+        precision: 8,
+        onInputChange: () => {},
+        onFromBaseChange: () => {},
+        onToBaseChange: () => {},
+        onSwapBases: () => {},
+        onPrecisionChange: () => {},
+        onInspectComplement: () => {},
+      }),
+    );
+
+    expect(bnBaseHtml).toContain('পূর্ণাংশ');
+    expect(bnBaseHtml).toContain('ভগ্নাংশ');
+    expect(bnBaseHtml).toContain('ভাগফল');
+    expect(bnBaseHtml).toContain('ভাগশেষ');
+    expect(bnBaseHtml).toContain('স্থানীয় মান');
+    expect(bnBaseHtml).toContain('সর্বোচ্চ গুরুত্বের বিট');
+    expect(bnBaseHtml).toContain('সর্বনিম্ন গুরুত্বের বিট');
+
+    const bnCompHtml = renderToStaticMarkup(
+      React.createElement(ComplementView, {
+        lang: 'bn',
+        direction: 'encode',
+        decimalInput: '-42',
+        binaryInput: '11010110',
+        bitWidth: 8,
+        fracBits: 0,
+        onDirectionChange: () => {},
+        onDecimalChange: () => {},
+        onBinaryChange: () => {},
+        onBitWidthChange: () => {},
+        onFracBitsChange: () => {},
+      }),
+    );
+
+    expect(bnCompHtml).toContain('১-এর পরিপূরক');
+    expect(bnCompHtml).toContain('২-এর পরিপূরক');
+    expect(bnCompHtml).toContain('চিহ্ন বিট');
+  });
 });

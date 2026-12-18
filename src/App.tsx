@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import type { Base, BitWidth } from './engine/types';
 import { autoSelectComplementRegister } from './engine/complement';
+import type { Language } from './i18n/bangla';
 import { TopBar, type WorkbenchMode } from './components/TopBar';
 import { BaseConversionView } from './components/BaseConversionView';
 import { ComplementView, type ComplementDirection } from './components/ComplementView';
 
 interface UrlState {
+  lang: Language;
   mode: WorkbenchMode;
   val: string;
   fromBase: Base;
@@ -31,6 +33,7 @@ function parseWidthParam(raw: string | null, fallback: BitWidth): BitWidth {
 function readInitialUrlState(): UrlState {
   if (typeof window === 'undefined') {
     return {
+      lang: 'en',
       mode: 'conversion',
       val: '25.625',
       fromBase: 10,
@@ -45,6 +48,15 @@ function readInitialUrlState(): UrlState {
   }
 
   const p = new URLSearchParams(window.location.search);
+  const urlLang = p.get('lang');
+  let savedLang: Language = 'en';
+  try {
+    if (localStorage.getItem('radixlab-lang') === 'bn') savedLang = 'bn';
+  } catch {
+    // storage unavailable
+  }
+  const lang: Language = urlLang === 'bn' ? 'bn' : urlLang === 'en' ? 'en' : savedLang;
+
   const mode: WorkbenchMode = p.get('mode') === 'complement' ? 'complement' : 'conversion';
   const precRaw = Number(p.get('prec'));
   const precision = [4, 8, 12, 16].includes(precRaw) ? precRaw : 8;
@@ -52,6 +64,7 @@ function readInitialUrlState(): UrlState {
   const fracBits = [0, 2, 4, 8].includes(fracRaw) ? fracRaw : 0;
 
   return {
+    lang,
     mode,
     val: p.get('val') ?? '25.625',
     fromBase: parseBaseParam(p.get('from'), 10),
@@ -73,6 +86,7 @@ function readInitialTheme(): 'light' | 'dark' {
 
 export const App: React.FC = () => {
   const [initial] = useState<UrlState>(readInitialUrlState);
+  const [lang, setLang] = useState<Language>(initial.lang);
   const [mode, setMode] = useState<WorkbenchMode>(initial.mode);
   const [inputValue, setInputValue] = useState<string>(initial.val);
   const [fromBase, setFromBase] = useState<Base>(initial.fromBase);
@@ -89,8 +103,21 @@ export const App: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-lang', lang);
+      document.documentElement.lang = lang;
+    }
+    try {
+      localStorage.setItem('radixlab-lang', lang);
+    } catch {
+      // storage unavailable
+    }
+  }, [lang]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const p = new URLSearchParams();
+    p.set('lang', lang);
     p.set('mode', mode);
     if (mode === 'conversion') {
       p.set('val', inputValue);
@@ -106,7 +133,7 @@ export const App: React.FC = () => {
     }
     const nextUrl = `${window.location.pathname}?${p.toString()}`;
     window.history.replaceState(null, '', nextUrl);
-  }, [mode, inputValue, fromBase, toBase, precision, compDir, compDec, compBin, bitWidth, fracBits]);
+  }, [lang, mode, inputValue, fromBase, toBase, precision, compDir, compDec, compBin, bitWidth, fracBits]);
 
   const handleToggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -144,9 +171,11 @@ export const App: React.FC = () => {
   return (
     <div className="app-shell">
       <TopBar
+        lang={lang}
         mode={mode}
         theme={theme}
         copiedLink={copiedLink}
+        onLangChange={setLang}
         onModeChange={setMode}
         onToggleTheme={handleToggleTheme}
         onCopyPermalink={handleCopyPermalink}
@@ -155,6 +184,7 @@ export const App: React.FC = () => {
       <main style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
         {mode === 'conversion' ? (
           <BaseConversionView
+            lang={lang}
             inputValue={inputValue}
             fromBase={fromBase}
             toBase={toBase}
@@ -168,6 +198,7 @@ export const App: React.FC = () => {
           />
         ) : (
           <ComplementView
+            lang={lang}
             direction={compDir}
             decimalInput={compDec}
             binaryInput={compBin}

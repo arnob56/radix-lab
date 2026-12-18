@@ -1,7 +1,16 @@
 /* RadixLab Design System — tokens.css
- * Pure Crisp White Light Default + Clean Academic Editorial Typography.
+ * Pure Crisp White Light Default + Clean Academic Editorial Typography + Bijoy 52 SutonnyOMJ Bangla.
  * Single source of truth for all raw values.
  */
+
+@font-face {
+  font-family: 'SutonnyOMJ';
+  src: local('SutonnyOMJ'), url('/fonts/SutonnyOMJ.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0980-09FF, U+0964-0965, U+200C-200D;
+}
 
 :root,
 :root[data-theme="light"] {
@@ -41,9 +50,10 @@
   /* Soft Elevation */
   --shadow-panel: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
 
-  /* Friendly, High-Legibility Typography */
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  /* Friendly, High-Legibility Typography (English + Bijoy 52 SutonnyOMJ Bangla) */
+  --font-sans: 'Plus Jakarta Sans', 'SutonnyOMJ', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-bangla: 'SutonnyOMJ', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SutonnyOMJ', ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   --text-xs: 0.78rem;
   --text-sm: 0.9rem;
@@ -124,4 +134,15 @@
   --state-ok-wash: #0E2920;
 
   --shadow-panel: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Optical sizing for Bijoy 52 SutonnyOMJ when Bangla mode is active */
+:root[data-lang="bn"] {
+  --text-xs: 0.92rem;
+  --text-sm: 1.05rem;
+  --text-base: 1.16rem;
+  --text-lg: 1.32rem;
+  --text-xl: 1.55rem;
+  --leading-normal: 1.68;
+  --leading-relaxed: 1.78;
 }

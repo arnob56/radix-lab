@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = resolve(__dirname, '..');
 const TOKENS_PATH = resolve(ROOT, 'design/tokens.css');
 const KIT_PATH = resolve(ROOT, 'design/kit.css');
 const README_PATH = resolve(ROOT, 'design/README.md');
+const SUTONNY_FONT_PATH = resolve(ROOT, 'public/fonts/SutonnyOMJ.ttf');
 
 function extractVarsFromBlock(css: string, blockHeaderRegex: RegExp): Map<string, string> {
   const match = blockHeaderRegex.exec(css);
@@ -43,7 +44,12 @@ describe('Design System Kit invariants (ui-design + anti-slop-design)', () => {
 
     expect(lightVars.get('--bg-canvas')?.toUpperCase()).toBe('#FFFFFF');
     expect(lightVars.get('--font-sans')).toContain('Plus Jakarta Sans');
+    expect(lightVars.get('--font-bangla')).toContain('SutonnyOMJ');
     expect(lightVars.get('--font-mono')).toContain('IBM Plex Mono');
+    expect(tokens).toContain('@font-face');
+    expect(tokens).toContain('/fonts/SutonnyOMJ.ttf');
+    expect(existsSync(SUTONNY_FONT_PATH)).toBe(true);
+    expect(statSync(SUTONNY_FONT_PATH).size).toBeGreaterThan(500_000);
 
     const requiredPaletteKeys = [
       '--bg-canvas',

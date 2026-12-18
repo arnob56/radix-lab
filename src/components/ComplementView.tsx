@@ -6,6 +6,11 @@ import {
 } from '../engine/complement';
 import { exactPowerOfTwoDecimal } from '../engine/shortcuts';
 import { toggleRegisterBit } from '../engine/radix';
+import {
+  formatComplementValidationBn,
+  toBnDigits,
+  type Language,
+} from '../i18n/bangla';
 import { BitRegisterStrip } from './BitRegisterStrip';
 import { BoltIcon, CheckIcon, CopyIcon } from './Icons';
 
@@ -13,14 +18,21 @@ export type ComplementDirection = 'encode' | 'decode';
 
 const BIT_WIDTHS: BitWidth[] = [4, 8, 16, 32];
 
-const COMP_EXAMPLES: { label: string; val: string; width: BitWidth; frac: number }[] = [
-  { label: '-42 (8-bit)', val: '-42', width: 8, frac: 0 },
-  { label: '19 (Positive)', val: '19', width: 8, frac: 0 },
-  { label: '-5.25 (Fraction)', val: '-5.25', width: 8, frac: 4 },
-  { label: '-128 (8-bit limit)', val: '-128', width: 8, frac: 0 },
+const COMP_EXAMPLES: {
+  labelEn: string;
+  labelBn: string;
+  val: string;
+  width: BitWidth;
+  frac: number;
+}[] = [
+  { labelEn: '-42 (8-bit)', labelBn: '-42 (৮-বিট)', val: '-42', width: 8, frac: 0 },
+  { labelEn: '19 (Positive)', labelBn: '19 (ধনাত্মক)', val: '19', width: 8, frac: 0 },
+  { labelEn: '-5.25 (Fraction)', labelBn: '-5.25 (ভগ্নাংশ)', val: '-5.25', width: 8, frac: 4 },
+  { labelEn: '-128 (8-bit limit)', labelBn: '-128 (৮-বিট সীমা)', val: '-128', width: 8, frac: 0 },
 ];
 
 interface ComplementViewProps {
+  lang?: Language;
   direction: ComplementDirection;
   decimalInput: string;
   binaryInput: string;
@@ -74,6 +86,7 @@ function buildComplementCells(bits: string, fracBits: number): {
 }
 
 export const ComplementView: React.FC<ComplementViewProps> = ({
+  lang = 'en',
   direction,
   decimalInput,
   binaryInput,
@@ -85,11 +98,11 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
   onBitWidthChange,
   onFracBitsChange,
 }) => {
+  const bn = lang === 'bn';
   const [copiedKey, setCopiedKey] = useState<'ones' | 'twos' | null>(null);
   const [solutionTab, setSolutionTab] = useState<'steps' | 'shortcut' | 'both'>('steps');
 
   const allowedFracOptions = bitWidth === 4 ? [0, 2] : bitWidth === 8 ? [0, 2, 4] : [0, 2, 4, 8];
-  // Auto-enable 4 fractional bits when user types a decimal point even if fracBits was 0!
   const autoFrac =
     direction === 'encode' && decimalInput.includes('.') && fracBits === 0
       ? bitWidth === 4
@@ -136,13 +149,19 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
   return (
     <>
       {/* 1. Simple, Clean Complement Input & Answers Card */}
-      <section className="panel" aria-label="1's and 2's complement calculator">
+      <section
+        className="panel"
+        aria-label={bn ? '১-এর পরিপূরক ও ২-এর পরিপূরক নির্ণয়' : "1's and 2's complement calculator"}
+      >
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">1&apos;s &amp; 2&apos;s Complement Calculator</h2>
+            <h2 className="panel-title">
+              {bn ? '১-এর পরিপূরক ও ২-এর পরিপূরক নির্ণয়' : "1's & 2's Complement Calculator"}
+            </h2>
             <p className="panel-desc">
-              Enter any positive or negative number to find its 1&apos;s and 2&apos;s complement
-              step by step.
+              {bn
+                ? 'যেকোনো ধনাত্মক বা ঋণাত্মক সংখ্যা লিখে তার ১-এর পরিপূরক ও ২-এর পরিপূরক ধাপে ধাপে বের করুন।'
+                : "Enter any positive or negative number to find its 1's and 2's complement step by step."}
             </p>
           </div>
 
@@ -155,7 +174,7 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                 aria-pressed={bitWidth === w}
                 onClick={() => onBitWidthChange(w)}
               >
-                {w}-bit
+                {bn ? `${toBnDigits(w)}-বিট` : `${w}-bit`}
               </button>
             ))}
           </div>
@@ -165,7 +184,9 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
           <>
             <div className="field-stack">
               <label htmlFor="complement-dec-input" className="field-label">
-                Enter a Decimal Number (for example -42, 19, or -5.25)
+                {bn
+                  ? 'একটি দশমিক সংখ্যা লিখুন (যেমন: -42, 19 বা -5.25)'
+                  : 'Enter a Decimal Number (for example -42, 19, or -5.25)'}
               </label>
               <input
                 id="complement-dec-input"
@@ -176,33 +197,46 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                 spellCheck={false}
                 autoComplete="off"
                 aria-invalid={!encoded.ok || !encoded.twosValid}
-                placeholder="e.g. -42"
+                placeholder={bn ? 'যেমন: -42' : 'e.g. -42'}
               />
               {!encoded.ok ? (
                 <p className="field-error" role="alert">
-                  {encoded.error}
+                  {bn ? formatComplementValidationBn(encoded, bitWidth) : encoded.error}
                 </p>
               ) : !encoded.twosValid ? (
                 <p className="field-error" role="alert">
-                  {encoded.twosOverflowReason}
+                  {bn ? formatComplementValidationBn(encoded, bitWidth) : encoded.twosOverflowReason}
                 </p>
               ) : !encoded.onesValid ? (
                 <p className="field-error" role="status">
-                  <strong>Note on {encoded.formattedDecimal}:</strong> {encoded.onesOverflowReason}
+                  <strong>
+                    {bn ? `${encoded.formattedDecimal} সম্পর্কে বিশেষ নোট:` : `Note on ${encoded.formattedDecimal}:`}
+                  </strong>{' '}
+                  {bn ? formatComplementValidationBn(encoded, bitWidth) : encoded.onesOverflowReason}
                 </p>
               ) : (
                 <p className="field-meta">
-                  Valid {bitWidth}-bit range: <code>{encoded.twosMinDec}</code> to{' '}
-                  <code>+{encoded.twosMaxDec}</code> (2&apos;s complement)
+                  {bn ? (
+                    <>
+                      {toBnDigits(bitWidth)}-বিট রেজিস্টারের ধারণক্ষমতা:{' '}
+                      <code>{encoded.twosMinDec}</code> থেকে <code>+{encoded.twosMaxDec}</code>{' '}
+                      পর্যন্ত (২-এর পরিপূরক)
+                    </>
+                  ) : (
+                    <>
+                      Valid {bitWidth}-bit range: <code>{encoded.twosMinDec}</code> to{' '}
+                      <code>+{encoded.twosMaxDec}</code> (2&apos;s complement)
+                    </>
+                  )}
                 </p>
               )}
             </div>
 
             <div className="examples-row">
-              <span className="examples-label">Try an example:</span>
+              <span className="examples-label">{bn ? 'উদাহরণ দেখুন:' : 'Try an example:'}</span>
               {COMP_EXAMPLES.map((ex) => (
                 <button
-                  key={ex.label}
+                  key={ex.labelEn}
                   type="button"
                   className="chip-btn"
                   aria-pressed={
@@ -214,7 +248,7 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                     onFracBitsChange(ex.frac);
                   }}
                 >
-                  {ex.label}
+                  {bn ? ex.labelBn : ex.labelEn}
                 </button>
               ))}
             </div>
@@ -224,7 +258,13 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               <div className="complement-answer-row">
                 <div>
                   <span className="complement-answer-title">
-                    Positive Binary (|{encoded.ok ? encoded.formattedDecimal.replace(/^-/, '') : 'x'}| in {bitWidth} bits)
+                    {bn
+                      ? `ধনাত্মক মানের বাইনারি (|${
+                          encoded.ok ? encoded.formattedDecimal.replace(/^-/, '') : 'x'
+                        }| — ${toBnDigits(bitWidth)} বিটে)`
+                      : `Positive Binary (|${
+                          encoded.ok ? encoded.formattedDecimal.replace(/^-/, '') : 'x'
+                        }| in ${bitWidth} bits)`}
                   </span>
                   <div className="complement-answer-bits">
                     {encoded.ok ? spaceNibbles(encoded.formattedMagnitudeBits) : '—'}
@@ -235,18 +275,24 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               <div className="complement-answer-row">
                 <div>
                   <span className="complement-answer-title">
-                    1&apos;s Complement (Flip every 0 and 1)
+                    {bn
+                      ? '১-এর পরিপূরক (সবগুলো বিট উল্টে দিয়ে)'
+                      : "1's Complement (Flip every 0 and 1)"}
                   </span>
                   <div className="complement-answer-bits">
                     {!encoded.ok
                       ? '—'
                       : encoded.onesValid && encoded.formattedOnesBits
                         ? spaceNibbles(encoded.formattedOnesBits)
-                        : 'Overflow'}
+                        : bn
+                          ? 'সীমার বাইরে (Overflow)'
+                          : 'Overflow'}
                   </div>
                   {encoded.hasNegativeZeroNote && (
                     <span className="field-meta">
-                      Note: In 1&apos;s complement, {spaceNibbles('1'.repeat(bitWidth))} also represents -0.
+                      {bn
+                        ? `উল্লেখ্য: ১-এর পরিপূরকে ${spaceNibbles('1'.repeat(bitWidth))} দিয়ে ঋণাত্মক শূন্য (-0) বোঝানো হয়।`
+                        : `Note: In 1's complement, ${spaceNibbles('1'.repeat(bitWidth))} also represents -0.`}
                     </span>
                   )}
                 </div>
@@ -258,7 +304,15 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                     onClick={() => handleCopy('ones', encoded.formattedOnesBits!)}
                   >
                     {copiedKey === 'ones' ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-                    <span>{copiedKey === 'ones' ? 'Copied' : 'Copy'}</span>
+                    <span>
+                      {bn
+                        ? copiedKey === 'ones'
+                          ? 'কপি হয়েছে'
+                          : 'কপি'
+                        : copiedKey === 'ones'
+                          ? 'Copied'
+                          : 'Copy'}
+                    </span>
                   </button>
                 )}
               </div>
@@ -266,17 +320,23 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               <div className="complement-answer-row" data-primary="true">
                 <div>
                   <span className="complement-answer-title">
-                    2&apos;s Complement (1&apos;s Complement + 1)
+                    {bn
+                      ? '২-এর পরিপূরক (১-এর পরিপূরকের সাথে ১ যোগ)'
+                      : "2's Complement (1's Complement + 1)"}
                   </span>
                   <div className="complement-answer-bits">
                     {!encoded.ok
                       ? '—'
                       : encoded.twosValid && encoded.formattedTwosBits
                         ? spaceNibbles(encoded.formattedTwosBits)
-                        : 'Overflow'}
+                        : bn
+                          ? 'সীমার বাইরে (Overflow)'
+                          : 'Overflow'}
                   </div>
                   {encoded.ok && encoded.twosValid && encoded.twosHex && (
-                    <span className="field-meta">Hexadecimal: 0x{encoded.twosHex}</span>
+                    <span className="field-meta">
+                      {bn ? `হেক্সাডেসিমেল মান: 0x${encoded.twosHex}` : `Hexadecimal: 0x${encoded.twosHex}`}
+                    </span>
                   )}
                 </div>
 
@@ -287,7 +347,15 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                     onClick={() => handleCopy('twos', encoded.formattedTwosBits!)}
                   >
                     {copiedKey === 'twos' ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-                    <span>{copiedKey === 'twos' ? 'Copied' : 'Copy'}</span>
+                    <span>
+                      {bn
+                        ? copiedKey === 'twos'
+                          ? 'কপি হয়েছে'
+                          : 'কপি'
+                        : copiedKey === 'twos'
+                          ? 'Copied'
+                          : 'Copy'}
+                    </span>
                   </button>
                 )}
               </div>
@@ -297,7 +365,9 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
           <>
             <div className="field-stack">
               <label htmlFor="complement-bin-input" className="field-label">
-                Enter a Binary String (0s and 1s) to Decode into Decimal
+                {bn
+                  ? 'দশমিক মান বের করতে একটি বাইনারি বিট প্যাটার্ন (0 ও 1) লিখুন'
+                  : 'Enter a Binary String (0s and 1s) to Decode into Decimal'}
               </label>
               <input
                 id="complement-bin-input"
@@ -311,7 +381,9 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               />
               {!decoded.ok && (
                 <p className="field-error" role="alert">
-                  {decoded.error}
+                  {bn
+                    ? 'অনুগ্রহ করে শুধুমাত্র 0 এবং 1 ব্যবহার করে একটি বাইনারি বিট প্যাটার্ন লিখুন।'
+                    : decoded.error}
                 </p>
               )}
             </div>
@@ -319,7 +391,9 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
             <div className="complement-answer-stack">
               <div className="complement-answer-row">
                 <div>
-                  <span className="complement-answer-title">As Unsigned Binary</span>
+                  <span className="complement-answer-title">
+                    {bn ? 'চিহ্নবিহীন ধনাত্মক সংখ্যা হিসেবে (Unsigned)' : 'As Unsigned Binary'}
+                  </span>
                   <div className="complement-answer-bits">
                     {decoded.ok ? decoded.unsignedDec : '—'}
                   </div>
@@ -327,7 +401,9 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               </div>
               <div className="complement-answer-row">
                 <div>
-                  <span className="complement-answer-title">As 1&apos;s Complement</span>
+                  <span className="complement-answer-title">
+                    {bn ? '১-এর পরিপূরক হিসেবে' : "As 1's Complement"}
+                  </span>
                   <div className="complement-answer-bits">
                     {decoded.ok ? decoded.onesComplementDec : '—'}
                   </div>
@@ -335,7 +411,9 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               </div>
               <div className="complement-answer-row" data-primary="true">
                 <div>
-                  <span className="complement-answer-title">As 2&apos;s Complement (Standard Signed)</span>
+                  <span className="complement-answer-title">
+                    {bn ? '২-এর পরিপূরক হিসেবে (প্রমিত ঋণাত্মক/ধনাত্মক মান)' : "As 2's Complement (Standard Signed)"}
+                  </span>
                   <div className="complement-answer-bits">
                     {decoded.ok ? decoded.twosComplementDec : '—'}
                   </div>
@@ -346,10 +424,14 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
         )}
 
         <details className="advanced-disclosure" open={direction === 'decode'}>
-          <summary>More options (decode binary to decimal or change fraction bits)</summary>
+          <summary>
+            {bn
+              ? 'আরও অপশন (বাইনারি থেকে দশমিকে রূপান্তর বা ভগ্নাংশ বিট পরিবর্তন)'
+              : 'More options (decode binary to decimal or change fraction bits)'}
+          </summary>
           <div className="advanced-body">
             <div className="field-stack">
-              <span className="field-label">Conversion Direction</span>
+              <span className="field-label">{bn ? 'রূপান্তরের দিক' : 'Conversion Direction'}</span>
               <div className="seg-group" role="group" aria-label="Complement direction">
                 <button
                   type="button"
@@ -357,7 +439,7 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                   aria-pressed={direction === 'encode'}
                   onClick={() => onDirectionChange('encode')}
                 >
-                  Decimal -&gt; Binary Complement
+                  {bn ? 'দশমিক -> পরিপূরক নির্ণয়' : 'Decimal -> Binary Complement'}
                 </button>
                 <button
                   type="button"
@@ -365,13 +447,15 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                   aria-pressed={direction === 'decode'}
                   onClick={() => onDirectionChange('decode')}
                 >
-                  Binary -&gt; Signed Decimal
+                  {bn ? 'বাইনারি -> দশমিক মান নির্ণয়' : 'Binary -> Signed Decimal'}
                 </button>
               </div>
             </div>
 
             <div className="field-stack">
-              <span className="field-label">Bits after the binary point (for fractions)</span>
+              <span className="field-label">
+                {bn ? 'বিন্দুর পর ভগ্নাংশ বিটের সংখ্যা' : 'Bits after the binary point (for fractions)'}
+              </span>
               <div className="seg-group" role="group" aria-label="Fractional bits">
                 {allowedFracOptions.map((f) => (
                   <button
@@ -381,7 +465,13 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                     aria-pressed={effectiveFracBits === f}
                     onClick={() => onFracBitsChange(f)}
                   >
-                    {f === 0 ? 'None (Whole number)' : `${f} fraction bits`}
+                    {f === 0
+                      ? bn
+                        ? 'নেই (পূর্ণসংখ্যা)'
+                        : 'None (Whole number)'
+                      : bn
+                        ? `${toBnDigits(f)}টি ভগ্নাংশ বিট`
+                        : `${f} fraction bits`}
                   </button>
                 ))}
               </div>
@@ -393,8 +483,17 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
       {((direction === 'encode' && encoded.ok && encoded.twosValid) ||
         (direction === 'decode' && decoded.ok)) && (
         <BitRegisterStrip
-          title={`MSB (Sign Bit) & LSB Diagram (${displayWidth}-bit)`}
-          subtitle="In 2's complement, the leftmost bit (MSB) has a negative value, while all other bits add positive value."
+          lang={lang}
+          title={
+            bn
+              ? `MSB (চিহ্ন বিট) ও LSB বিট চিত্র (${toBnDigits(displayWidth)}-বিট)`
+              : `MSB (Sign Bit) & LSB Diagram (${displayWidth}-bit)`
+          }
+          subtitle={
+            bn
+              ? '২-এর পরিপূরক পদ্ধতিতে সর্ববামের বিটটি (MSB) ঋণাত্মক চিহ্ন বিট হিসেবে কাজ করে এবং বাকি বিটগুলোর স্থানীয় মান ধনাত্মক হয়।'
+              : "In 2's complement, the leftmost bit (MSB) has a negative value, while all other bits add positive value."
+          }
           cells={regModel.cells}
           msb={regModel.msb}
           lsb={regModel.lsb}
@@ -405,14 +504,23 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
       )}
 
       {direction === 'encode' && encoded.ok && encoded.twosValid && (
-        <section className="panel" aria-label="How to solve 1's and 2's complement">
+        <section
+          className="panel"
+          aria-label={
+            bn ? '১-এর ও ২-এর পরিপূরক নির্ণয়ের নিয়ম' : "How to solve 1's and 2's complement"
+          }
+        >
           <div className="panel-head">
             <div>
               <h2 className="panel-title">
-                How to Find 1&apos;s &amp; 2&apos;s Complement of {encoded.formattedDecimal}
+                {bn
+                  ? `${encoded.formattedDecimal}-এর ১-এর পরিপূরক ও ২-এর পরিপূরক নির্ণয়ের নিয়ম`
+                  : `How to Find 1's & 2's Complement of ${encoded.formattedDecimal}`}
               </h2>
               <p className="panel-desc">
-                Follow the 3 simple steps or use the fast right-to-left exam shortcut.
+                {bn
+                  ? 'সহজ ৩টি ধাপে অথবা ডান দিক থেকে প্রথম 1 খোঁজার শর্টকাট নিয়মে সমাধান দেখুন।'
+                  : 'Follow the 3 simple steps or use the fast right-to-left exam shortcut.'}
               </p>
             </div>
 
@@ -423,7 +531,7 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                 aria-pressed={solutionTab === 'steps'}
                 onClick={() => setSolutionTab('steps')}
               >
-                Step-by-Step Explanation
+                {bn ? 'ধাপে ধাপে সমাধান' : 'Step-by-Step Explanation'}
               </button>
               <button
                 type="button"
@@ -432,7 +540,7 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                 onClick={() => setSolutionTab('shortcut')}
               >
                 <BoltIcon size={15} />
-                <span>3-Second Shortcut</span>
+                <span>{bn ? '৩ সেকেন্ডের শর্টকাট' : '3-Second Shortcut'}</span>
               </button>
               <button
                 type="button"
@@ -440,7 +548,7 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                 aria-pressed={solutionTab === 'both'}
                 onClick={() => setSolutionTab('both')}
               >
-                Show Both
+                {bn ? 'দুটিই একসাথে' : 'Show Both'}
               </button>
             </div>
           </div>
@@ -450,44 +558,88 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               <div className="step-block">
                 <div className="step-head">
                   <h3 className="step-title">
-                    Step 1: Write the positive value |{encoded.formattedDecimal.replace(/^-/, '')}| in {bitWidth} bits
+                    {bn
+                      ? `ধাপ ১: সংখ্যাটির ধনাত্মক মান |${encoded.formattedDecimal.replace(
+                          /^-/,
+                          '',
+                        )}|-কে ${toBnDigits(bitWidth)}-বিট বাইনারিতে সাজানো`
+                      : `Step 1: Write the positive value |${encoded.formattedDecimal.replace(
+                          /^-/,
+                          '',
+                        )}| in ${bitWidth} bits`}
                   </h3>
                 </div>
                 <p className="step-prose">
-                  Convert <code>{encoded.formattedDecimal.replace(/^-/, '')}</code> to binary and pad
-                  the left side with zeros so there are exactly <code>{bitWidth}</code> bits:
+                  {bn ? (
+                    <>
+                      প্রথমে <code>{encoded.formattedDecimal.replace(/^-/, '')}</code>-এর বাইনারি মান
+                      লিখে বাম পাশে প্রয়োজনীয় সংখ্যক <code>0</code> বসিয়ে মোট{' '}
+                      <code>{toBnDigits(bitWidth)}</code> বিট পূর্ণ করি:
+                    </>
+                  ) : (
+                    <>
+                      Convert <code>{encoded.formattedDecimal.replace(/^-/, '')}</code> to binary and
+                      pad the left side with zeros so there are exactly <code>{bitWidth}</code> bits:
+                    </>
+                  )}
                 </p>
                 <div className="formula-box">
-                  Positive {bitWidth}-bit binary = <strong>{spaceNibbles(encoded.formattedMagnitudeBits)}</strong>
+                  {bn
+                    ? `${toBnDigits(bitWidth)}-বিট ধনাত্মক বাইনারি = `
+                    : `Positive ${bitWidth}-bit binary = `}
+                  <strong>{spaceNibbles(encoded.formattedMagnitudeBits)}</strong>
                 </div>
               </div>
 
               <div className="step-block">
                 <div className="step-head">
-                  <h3 className="step-title">Step 2: Find 1&apos;s Complement (Flip every bit)</h3>
+                  <h3 className="step-title">
+                    {bn
+                      ? 'ধাপ ২: ১-এর পরিপূরক নির্ণয় (সব বিট উল্টে দেওয়া)'
+                      : "Step 2: Find 1's Complement (Flip every bit)"}
+                  </h3>
                 </div>
                 {!encoded.onesValid ? (
-                  <p className="step-prose">{encoded.onesOverflowReason}</p>
+                  <p className="step-prose">
+                    {bn ? formatComplementValidationBn(encoded, bitWidth) : encoded.onesOverflowReason}
+                  </p>
                 ) : encoded.isNegative ? (
                   <>
                     <p className="step-prose">
-                      Because <code>{encoded.formattedDecimal}</code> is negative, change every{' '}
-                      <code>0</code> to <code>1</code> and every <code>1</code> to <code>0</code>:
+                      {bn ? (
+                        <>
+                          যেহেতু <code>{encoded.formattedDecimal}</code> একটি ঋণাত্মক সংখ্যা, তাই ধাপ
+                          ১-এর প্রতিটি বিট উল্টে দিই (<code>0</code> থাকলে <code>1</code> এবং{' '}
+                          <code>1</code> থাকলে <code>0</code> বসাই):
+                        </>
+                      ) : (
+                        <>
+                          Because <code>{encoded.formattedDecimal}</code> is negative, change every{' '}
+                          <code>0</code> to <code>1</code> and every <code>1</code> to <code>0</code>:
+                        </>
+                      )}
                     </p>
                     <div className="formula-box">
-                      <div>Before flip : {spaceNibbles(encoded.formattedMagnitudeBits)}</div>
                       <div>
-                        1&apos;s Comp    : <strong>{spaceNibbles(encoded.formattedOnesBits!)}</strong>
+                        {bn ? 'প্রকৃত মান   : ' : 'Before flip : '}
+                        {spaceNibbles(encoded.formattedMagnitudeBits)}
+                      </div>
+                      <div>
+                        {bn ? '১-এর পরিপূরক : ' : "1's Comp    : "}
+                        <strong>{spaceNibbles(encoded.formattedOnesBits!)}</strong>
                       </div>
                     </div>
                   </>
                 ) : (
                   <>
                     <p className="step-prose">
-                      Positive numbers do not flip! The 1&apos;s complement stays the same as Step 1:
+                      {bn
+                        ? 'ধনাত্মক সংখ্যার ক্ষেত্রে বিট উল্টানোর প্রয়োজন নেই; ধাপ ১-এর বাইনারি মানই সরাসরি ১-এর পরিপূরক:'
+                        : "Positive numbers do not flip! The 1's complement stays the same as Step 1:"}
                     </p>
                     <div className="formula-box">
-                      1&apos;s Complement = <strong>{spaceNibbles(encoded.formattedOnesBits!)}</strong>
+                      {bn ? '১-এর পরিপূরক = ' : "1's Complement = "}
+                      <strong>{spaceNibbles(encoded.formattedOnesBits!)}</strong>
                     </div>
                   </>
                 )}
@@ -496,18 +648,29 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               <div className="step-block">
                 <div className="step-head">
                   <h3 className="step-title">
-                    Step 3: Find 2&apos;s Complement (Add +1 to the rightmost bit)
+                    {bn
+                      ? 'ধাপ ৩: ২-এর পরিপূরক নির্ণয় (সর্বডানের বিটে ১ যোগ করা)'
+                      : "Step 3: Find 2's Complement (Add +1 to the rightmost bit)"}
                   </h3>
                 </div>
                 {encoded.isNegative && encoded.carryTrace ? (
                   <>
                     <p className="step-prose">
-                      Take the flipped bits and add <code>1</code> to the last bit on the right (the
-                      LSB):
+                      {bn ? (
+                        <>
+                          ১-এর পরিপূরক (উল্টানো বিটগুলো)-এর সাথে সর্বডানের ঘরে (LSB-তে){' '}
+                          <code>1</code> যোগ করলেই ২-এর পরিপূরক পাওয়া যায়:
+                        </>
+                      ) : (
+                        <>
+                          Take the flipped bits and add <code>1</code> to the last bit on the right
+                          (the LSB):
+                        </>
+                      )}
                     </p>
                     <div className="formula-box">
                       <div>
-                        Flipped bits :{' '}
+                        {bn ? 'উল্টানো বিট  : ' : 'Flipped bits : '}
                         {spaceNibbles(
                           encoded.magnitudeBits
                             .split('')
@@ -516,25 +679,31 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                         )}
                       </div>
                       <div>
-                        Add +1       : {spaceNibbles(`${'0'.repeat(bitWidth - 1)}1`)}
+                        {bn ? 'যোগ (+১)     : ' : 'Add +1       : '}
+                        {spaceNibbles(`${'0'.repeat(bitWidth - 1)}1`)}
                       </div>
                       <div>
-                        2&apos;s Comp     : <strong>{spaceNibbles(encoded.formattedTwosBits!)}</strong>
+                        {bn ? '২-এর পরিপূরক : ' : "2's Comp     : "}
+                        <strong>{spaceNibbles(encoded.formattedTwosBits!)}</strong>
                       </div>
                     </div>
 
                     <details className="advanced-disclosure">
-                      <summary>Show detailed bit-by-bit carry table</summary>
+                      <summary>
+                        {bn
+                          ? 'প্রতি বিটের যোগ ও হাতে থাকা ক্যারি (Carry) ছক দেখুন'
+                          : 'Show detailed bit-by-bit carry table'}
+                      </summary>
                       <div className="table-scroll" style={{ marginTop: 'var(--space-3)' }}>
                         <table className="proof-table">
                           <thead>
                             <tr>
-                              <th>Bit</th>
-                              <th>Flipped Bit</th>
-                              <th>+1 Bit</th>
-                              <th>Carry In</th>
-                              <th>2&apos;s Result</th>
-                              <th>Carry Out</th>
+                              <th>{bn ? 'বিট ঘর' : 'Bit'}</th>
+                              <th>{bn ? 'উল্টানো বিট' : 'Flipped Bit'}</th>
+                              <th>{bn ? '+১ বিট' : '+1 Bit'}</th>
+                              <th>{bn ? 'আগত ক্যারি' : 'Carry In'}</th>
+                              <th>{bn ? 'যোগফল বিট' : "2's Result"}</th>
+                              <th>{bn ? 'পরবর্তী ক্যারি' : 'Carry Out'}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -562,7 +731,9 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                   </>
                 ) : (
                   <div className="formula-box">
-                    Positive numbers stay unchanged: 2&apos;s Complement ={' '}
+                    {bn
+                      ? 'ধনাত্মক সংখ্যার মান অপরিবর্তিত থাকে: ২-এর পরিপূরক = '
+                      : "Positive numbers stay unchanged: 2's Complement = "}
                     <strong>{spaceNibbles(encoded.formattedTwosBits!)}</strong>
                   </div>
                 )}
@@ -578,9 +749,13 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
               <div className="step-block">
                 <div className="step-head">
                   <h3 className="step-title">
-                    Fast Shortcut: Scan Right-to-Left for the First &apos;1&apos;
+                    {bn
+                      ? "সহজ শর্টকাট নিয়ম: ডান দিক থেকে প্রথম '1' খুঁজে বের করার কৌশল"
+                      : "Fast Shortcut: Scan Right-to-Left for the First '1'"}
                   </h3>
-                  <span className="pill-tag">No carry addition needed</span>
+                  <span className="pill-tag">
+                    {bn ? 'আলাদা যোগ করার প্রয়োজন নেই' : 'No carry addition needed'}
+                  </span>
                 </div>
                 <ol
                   style={{
@@ -592,43 +767,67 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                     fontSize: 'var(--text-sm)',
                   }}
                 >
-                  <li>Start with the positive binary number from Step 1.</li>
-                  <li>
-                    Read from the <strong>right side (LSB)</strong> toward the left until you see
-                    the <strong>first 1</strong>.
-                  </li>
-                  <li>
-                    <strong>Keep</strong> everything from the right edge up to and including that
-                    first <code>1</code>.
-                  </li>
-                  <li>
-                    <strong>Flip</strong> all remaining bits to the left of that <code>1</code>.
-                  </li>
+                  {bn ? (
+                    <>
+                      <li>প্রথমে ধাপ ১-এর ধনাত্মক বাইনারি সংখ্যাটি নিন।</li>
+                      <li>
+                        <strong>ডান প্রান্ত (LSB)</strong> থেকে বাম দিকে তাকাতে থাকুন যতক্ষণ না{' '}
+                        <strong>প্রথম 1</strong> চোখে পড়ে।
+                      </li>
+                      <li>
+                        ডান দিক থেকে ওই প্রথম <code>1</code> পর্যন্ত বিটগুলো যা আছে ঠিক তা-ই{' '}
+                        <strong>অপরিবর্তিত রাখুন</strong>।
+                      </li>
+                      <li>
+                        প্রথম <code>1</code>-এর বাম পাশের বাকি সব বিট <strong>উল্টে দিন</strong> (
+                        <code>0</code> কে <code>1</code> এবং <code>1</code> কে <code>0</code> করুন)।
+                      </li>
+                    </>
+                  ) : (
+                    <>
+                      <li>Start with the positive binary number from Step 1.</li>
+                      <li>
+                        Read from the <strong>right side (LSB)</strong> toward the left until you see
+                        the <strong>first 1</strong>.
+                      </li>
+                      <li>
+                        <strong>Keep</strong> everything from the right edge up to and including that
+                        first <code>1</code>.
+                      </li>
+                      <li>
+                        <strong>Flip</strong> all remaining bits to the left of that <code>1</code>.
+                      </li>
+                    </>
+                  )}
                 </ol>
 
                 {encoded.shortcut && encoded.isNegative && (
                   <div className="group-grid" style={{ marginTop: 'var(--space-3)' }}>
                     {encoded.shortcut.flippedPrefix.length > 0 && (
                       <div className="group-card">
-                        <span className="group-weights">Left side (FLIP bits)</span>
+                        <span className="group-weights">
+                          {bn ? 'বাম অংশ (বিট উল্টে যাবে)' : 'Left side (FLIP bits)'}
+                        </span>
                         <span className="group-bits">
                           {encoded.magnitudeBits.slice(0, encoded.shortcut.flippedPrefix.length)}
                         </span>
-                        <span className="group-arrow">becomes</span>
+                        <span className="group-arrow">{bn ? 'উল্টে হলো' : 'becomes'}</span>
                         <span className="group-digit">{encoded.shortcut.flippedPrefix}</span>
                       </div>
                     )}
                     <div className="group-card">
-                      <span className="group-weights">From first 1 to right (KEEP)</span>
+                      <span className="group-weights">
+                        {bn ? 'প্রথম 1 থেকে ডান প্রান্ত (ঠিক থাকবে)' : 'From first 1 to right (KEEP)'}
+                      </span>
                       <span className="group-bits">{encoded.shortcut.keptSuffix}</span>
-                      <span className="group-arrow">stays</span>
+                      <span className="group-arrow">{bn ? 'অপরিবর্তিত' : 'stays'}</span>
                       <span className="group-digit">{encoded.shortcut.keptSuffix}</span>
                     </div>
                   </div>
                 )}
 
                 <div className="formula-box" style={{ marginTop: 'var(--space-3)' }}>
-                  2&apos;s Complement Answer ={' '}
+                  {bn ? '২-এর পরিপূরক ফলাফল = ' : "2's Complement Answer = "}
                   <strong>{spaceNibbles(encoded.formattedTwosBits!)}</strong>
                 </div>
               </div>

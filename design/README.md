@@ -7,7 +7,8 @@
 - **Optional Dark Theme:** Clean deep slate (`--bg-canvas: #0F1419`, `--bg-surface: #161D24`).
 
 ## 2. Typography
-- **UI & Explanations (`--font-sans`):** `Plus Jakarta Sans` — warm, open humanist proportions for effortless reading. (`Inter` and quirky display faces like `Space Grotesk` are excluded.)
+- **English UI & Explanations (`--font-sans`):** `Plus Jakarta Sans` — warm, open humanist proportions for effortless reading.
+- **Bangla UI & Explanations (`--font-bangla`):** **Bijoy 52 `SutonnyOMJ`** (`/fonts/SutonnyOMJ.ttf`, Unicode OpenType edition of classic Bijoy SutonnyMJ) with dedicated optical font-size and line-height scaling under `html[data-lang="bn"]`.
 - **Numbers, Binary Bits & Equations (`--font-mono`):** `IBM Plex Mono` with `font-variant-numeric: tabular-nums`.
 
 ## 3. Colour & Accessibility
