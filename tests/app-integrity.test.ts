@@ -61,8 +61,8 @@ describe('UI Component Anti-Slop & Accessibility Integrity', () => {
     expect(html).toContain('19.A');
     expect(html).toContain('MSB');
     expect(html).toContain('LSB');
-    expect(html).toContain('Standard Step-by-Step Process');
-    expect(html).toContain('Shortcut');
+    expect(html).toContain('Step-by-Step Explanation');
+    expect(html).toContain('Fast Shortcut');
   });
 
   it('renders ComplementView with 1s overflow note and valid 2s complement on asymmetric -128 edge case', () => {
@@ -118,7 +118,7 @@ describe('UI Component Anti-Slop & Accessibility Integrity', () => {
         onFracBitsChange: () => {},
       }),
     );
-    expect(wideDecodeHtml).toContain('Signed 9-Bit');
+    expect(wideDecodeHtml).toContain('9-bit');
 
     const truncatedBaseHtml = renderToStaticMarkup(
       React.createElement(BaseConversionView, {
@@ -134,7 +134,7 @@ describe('UI Component Anti-Slop & Accessibility Integrity', () => {
         onInspectComplement: () => {},
       }),
     );
-    expect(truncatedBaseHtml).toContain('Truncated to 8 places');
-    expect(truncatedBaseHtml).not.toContain('Rounded to 8 places');
+    expect(truncatedBaseHtml).toContain('Truncated to 8');
+    expect(truncatedBaseHtml).not.toContain('Rounded to 8');
   });
 });

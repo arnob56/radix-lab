@@ -1,32 +1,25 @@
 # RadixLab Design System Kit
 
 ## 1. Visual Direction
-**Archetype:** Braun / Precision Digital-Logic Hardware Instrument.
+**Archetype:** Clean White Interactive Textbook & Digital-Logic Solver.
 
-RadixLab replaces generic AI gradients, floating marketing cards, and emoji icons with the calm clarity of an engineering bench instrument:
-- **Light Theme ("Laboratory Paper"):** Warm stone canvas (`--bg-canvas: #F5F3EE`), crisp white instrument surfaces (`--bg-surface: #FFFFFF`), recessed paper wells (`--bg-well: #ECE9E1`), and `1px` hairlines (`--border-hairline: #D6D2C9`).
-- **Dark Theme ("Oscilloscope Graphite"):** Deep graphite canvas (`--bg-canvas: #0D0F10`), instrument slate surfaces (`--bg-surface: #15181A`), and subtle hairline borders (`--border-hairline: #2A2F33`).
+- **Default Light Theme:** Pure white canvas (`--bg-canvas: #FFFFFF`), clean white cards (`--bg-surface: #FFFFFF`), soft slate wells (`--bg-well: #F8FAFC`), and subtle hairlines (`--border-hairline: #E2E8F0`). Always loads in Light mode by default regardless of OS dark-mode setting unless explicitly toggled by the user.
+- **Optional Dark Theme:** Clean deep slate (`--bg-canvas: #0F1419`, `--bg-surface: #161D24`).
 
-## 2. Colour & State Architecture
-- **Action Accent (`--accent-action`):** Signal Amber (`#9A4700` in Light, `#F59E0B` in Dark). Used strictly for interactive primary actions, radix-point markers, and highlighted result digits — calibrated to `>= 5.3:1` WCAG AA contrast in both themes and never shared with pass/fail status tokens.
-- **MSB vs. LSB Structural Markers:**
-  - **MSB (`--msb-accent` / `--msb-wash`):** Cobalt register accent paired with a `3px` top border (`border-top-width: var(--border-width-double)`) and explicit `MSB` pill badge.
-  - **LSB (`--lsb-accent` / `--lsb-wash`):** Emerald register accent paired with a `3px` bottom border (`border-bottom-width: var(--border-width-double)`) and explicit `LSB` pill badge.
-  - Both survive Windows Forced Colours / High Contrast mode through border thickness and explicit text labels.
+## 2. Typography
+- **UI & Explanations (`--font-sans`):** `Plus Jakarta Sans` — warm, open humanist proportions for effortless reading. (`Inter` and quirky display faces like `Space Grotesk` are excluded.)
+- **Numbers, Binary Bits & Equations (`--font-mono`):** `IBM Plex Mono` with `font-variant-numeric: tabular-nums`.
 
-## 3. Typography
-- **UI & Headings (`--font-sans`):** `Space Grotesk` (sentence-case hierarchy, `-0.02em` heading tracking). `Inter` is explicitly excluded.
-- **Registers, Equations & Tables (`--font-mono`):** `JetBrains Mono` with `font-variant-numeric: tabular-nums` so columns of remainders, carries, and bit indices align vertically without jitter.
+## 3. Colour & Accessibility
+- **Primary Accent (`--accent-action`):** Deep Academic Teal (`#0F766E` in Light, `#2DD4BF` in Dark), calibrated to `>= 5.4:1` WCAG AA contrast against white surfaces (zero generic AI purple/indigo gradients).
+- **MSB & LSB Structural Markers:**
+  - **MSB (`--msb-accent`):** Blue (`#1D4ED8`) with `3px` top border and explicit `MSB` label.
+  - **LSB (`--lsb-accent`):** Warm Amber (`#B45309`) with `3px` bottom border and explicit `LSB` label.
 
-## 4. Controls & Viewport Floor
-- **Supported Viewport Floor:** `320px`. Wide `16-bit` and `32-bit` registers scroll horizontally inside `.bit-scroll-box` and `.table-scroll` (`position: relative; overflow-x: auto`) so the document viewport never overflows horizontally.
-- **Button Roles & Geometry:**
-  - `.btn-primary`: Primary group action (`8px` corners via `--radius-md`).
-  - `.btn-secondary`: Secondary utilities (`Swap`, `Copy Permalink`, `Decode Toggle`).
-  - `.btn-icon`: Fixed `44px x 44px` square icon-only controls requiring an explicit `aria-label`.
-  - `.pill-tag`: Reserved exclusively for non-interactive status and structural badges (`MSB`, `LSB`, `Exact`, `Repeating`).
+## 4. Layout & UX Simplicity
+- **Single-Column Guided Flow (`max-width: 54rem`):** Eliminates competing side-by-side panels. Users move naturally from (1) Input & Instant Answer -> (2) Visual MSB/LSB Bit Boxes -> (3) Tabbed `Step-by-Step Explanation` or `Fast Shortcut`.
+- **Supported Viewport Floor:** `320px` with `44px` minimum touch targets.
 
-## 5. Non-CSS Literal Exceptions (`ui-design` Rule)
-Surfaces incapable of reading CSS custom properties at load time:
-- `index.html` `<meta name="theme-color" content="#F5F3EE">` mirrors `--bg-canvas` (Light default).
-- `public/favicon.svg` uses fixed brand artwork colours (`#15181A`, `#F59E0B`, `#ECEAE4`) mirroring `--bg-surface`, `--accent-action`, and `--ink-primary` from the dark instrument set.
+## 5. Non-CSS Literal Exceptions
+- `index.html` `<meta name="theme-color" content="#FFFFFF">` mirrors `--bg-canvas`.
+- `public/favicon.svg` uses standalone brand icon vector colours.

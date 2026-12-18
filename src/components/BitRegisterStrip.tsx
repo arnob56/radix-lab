@@ -13,17 +13,17 @@ interface BitRegisterStripProps {
   onToggleBit?: (bitIndexFromLeft: number) => void;
 }
 
-function compactWeight(cell: BitCellDescriptor, isSignedMsb: boolean): string {
+function friendlyWeight(cell: BitCellDescriptor, isSignedMsb: boolean): string {
   const prefix = isSignedMsb ? '-' : '';
-  if (cell.power >= -4 && cell.power <= 10) {
+  if (cell.power >= -4 && cell.power <= 12) {
     return `${prefix}${cell.weightDecimal}`;
   }
   return `${prefix}2^${cell.power}`;
 }
 
 export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
-  title = 'Interactive Bit Register (MSB & LSB Anatomy)',
-  subtitle = 'Click any bit cell to toggle 0 and 1 directly and observe the positional weight shift.',
+  title = 'MSB & LSB Bit Diagram',
+  subtitle = 'Tap any 0 or 1 box below to flip that bit and see how the number changes.',
   cells,
   msb,
   lsb,
@@ -44,16 +44,16 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
         </div>
         <div className="topbar-actions">
           <span className="pill-tag badge-msb">
-            MSB: {msb.bit} ({isSignedTwos ? `-${msb.weightDecimal}` : msb.weightExpr})
+            MSB = {msb.bit} (value {isSignedTwos ? `-${msb.weightDecimal}` : msb.weightDecimal})
           </span>
           <span className="pill-tag badge-lsb">
-            LSB: {lsb.bit} ({lsb.weightExpr})
+            LSB = {lsb.bit} (value {lsb.weightDecimal})
           </span>
         </div>
       </div>
 
       <div className="bit-scroll-box">
-        <div className="bit-tape" role="group" aria-label="Binary bit cells">
+        <div className="bit-tape" role="group" aria-label="Interactive binary bits">
           {intCells.map((cell, idx) => {
             const remainingRight = intCells.length - 1 - idx;
             const addNibbleDivider = remainingRight > 0 && remainingRight % 4 === 0;
@@ -69,7 +69,7 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
                   data-role-lsb={cell.isLsb ? 'true' : undefined}
                   onClick={() => onToggleBit?.(cell.indexFromLeft)}
                   disabled={!onToggleBit}
-                  aria-label={`Bit ${cell.indexLabel}, value ${cell.bit}, weight ${
+                  aria-label={`Bit position ${cell.power}, value ${cell.bit}, place value ${
                     signedMsb ? `-${cell.weightDecimal}` : cell.weightDecimal
                   }${cell.isMsb ? ', Most Significant Bit' : ''}${
                     cell.isLsb ? ', Least Significant Bit' : ''
@@ -82,10 +82,10 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
                         ? 'MSB'
                         : cell.isLsb
                           ? 'LSB'
-                          : cell.indexLabel}
+                          : `2^${cell.power}`}
                   </span>
                   <span className="bit-digit">{cell.bit}</span>
-                  <span className="bit-weight">{compactWeight(cell, signedMsb)}</span>
+                  <span className="bit-weight">{friendlyWeight(cell, signedMsb)}</span>
                 </button>
                 {addNibbleDivider && <span className="bit-nibble-sep" aria-hidden="true" />}
               </React.Fragment>
@@ -94,12 +94,11 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
 
           {fracCells.length > 0 && (
             <>
-              <div className="bit-radix-point" aria-label="Radix point">
+              <div className="bit-radix-point" aria-label="Decimal point">
                 .
               </div>
               {fracCells.map((cell, idx) => {
-                const addNibbleDivider =
-                  idx < fracCells.length - 1 && (idx + 1) % 4 === 0;
+                const addNibbleDivider = idx < fracCells.length - 1 && (idx + 1) % 4 === 0;
                 return (
                   <React.Fragment key={`frac-${cell.power}-${cell.indexFromLeft}`}>
                     <button
@@ -109,13 +108,15 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
                       data-role-lsb={cell.isLsb ? 'true' : undefined}
                       onClick={() => onToggleBit?.(cell.indexFromLeft)}
                       disabled={!onToggleBit}
-                      aria-label={`Fractional bit ${cell.indexLabel}, value ${cell.bit}, weight ${
-                        cell.weightDecimal
-                      }${cell.isLsb ? ', Least Significant Bit' : ''}`}
+                      aria-label={`Fractional bit position ${cell.power}, value ${
+                        cell.bit
+                      }, place value ${cell.weightDecimal}${
+                        cell.isLsb ? ', Least Significant Bit' : ''
+                      }`}
                     >
-                      <span className="bit-index">{cell.isLsb ? 'LSB' : cell.indexLabel}</span>
+                      <span className="bit-index">{cell.isLsb ? 'LSB' : `2^${cell.power}`}</span>
                       <span className="bit-digit">{cell.bit}</span>
-                      <span className="bit-weight">{compactWeight(cell, false)}</span>
+                      <span className="bit-weight">{friendlyWeight(cell, false)}</span>
                     </button>
                     {addNibbleDivider && <span className="bit-nibble-sep" aria-hidden="true" />}
                   </React.Fragment>
@@ -128,8 +129,8 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
 
       {truncatedDisplay && (
         <p className="field-meta">
-          Showing the top 32 register bits for compact inspection; true MSB ({msb.weightExpr}) and
-          true LSB ({lsb.weightExpr}) badges above reflect the full value.
+          Showing the first 32 bits for readability; the MSB and LSB badges above show the true
+          outermost bits.
         </p>
       )}
 
@@ -137,30 +138,22 @@ export const BitRegisterStrip: React.FC<BitRegisterStripProps> = ({
         <div className="legend-item">
           <span className="pill-tag badge-msb">MSB</span>
           <div>
-            <strong>Most Significant Bit ({msb.indexLabel}):</strong> Leftmost bit (currently{' '}
-            <code>{msb.bit}</code>) carrying weight{' '}
-            <code>
-              {isSignedTwos ? `-${msb.weightExpr} = -${msb.weightDecimal}` : `${msb.weightExpr} = ${msb.weightDecimal}`}
-            </code>
-            .{' '}
+            <strong>Most Significant Bit (Leftmost):</strong> Has the largest place value (
+            <code>{isSignedTwos ? `-${msb.weightDecimal}` : msb.weightDecimal}</code>).{' '}
             {isSignedTwos
-              ? 'In signed 2\'s complement, MSB acts as the negative sign-weight bit (1 = negative, 0 = non-negative).'
-              : 'Flipping the MSB causes the single largest change in numerical value.'}
+              ? 'In 2\'s complement, MSB is also the Sign Bit (1 means negative, 0 means positive).'
+              : 'Changing this bit changes the total more than any other bit.'}
           </div>
         </div>
 
         <div className="legend-item">
           <span className="pill-tag badge-lsb">LSB</span>
           <div>
-            <strong>Least Significant Bit ({lsb.indexLabel}):</strong> Rightmost bit (currently{' '}
-            <code>{lsb.bit}</code>) carrying the smallest positional step{' '}
-            <code>
-              {lsb.weightExpr} = {lsb.weightDecimal}
-            </code>
-            .{' '}
+            <strong>Least Significant Bit (Rightmost):</strong> Has the smallest place value (
+            <code>{lsb.weightDecimal}</code>).{' '}
             {hasFraction
-              ? 'Because fractional bits are present, LSB marks the finest fractional resolution while bit b0 (weight 2^0 = 1, just left of the radix point) is the integer unit bit.'
-              : 'For integers (weight 2^0 = 1), LSB immediately determines parity (0 = even, 1 = odd).'}
+              ? 'Here it represents the smallest fraction step, while the bit just left of the dot (value 1) is the ones place.'
+              : 'For whole numbers, LSB tells you if the number is even (0) or odd (1).'}
           </div>
         </div>
       </div>

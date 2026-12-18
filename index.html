@@ -1,29 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="RadixLab — Interactive integer and fractional number base converter (Binary, Octal, Decimal, Hexadecimal), MSB/LSB bit register, 1's & 2's complement derivations, and shortcut techniques."
+      content="RadixLab — Simple step-by-step number base converter (Binary, Octal, Decimal, Hexadecimal), MSB/LSB bit diagram, 1's & 2's complement solver, and fast exam shortcuts."
     />
-    <meta name="theme-color" content="#F5F3EE" />
-    <title>RadixLab — Precision Number System &amp; Complement Workbench</title>
+    <meta name="theme-color" content="#FFFFFF" />
+    <title>RadixLab — Step-by-Step Number Base &amp; Complement Converter</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('radixlab-theme');
-          if (saved === 'light' || saved === 'dark') {
-            document.documentElement.setAttribute('data-theme', saved);
-          }
-        } catch (_) {}
+          var saved = localStorage.getItem('radixlab-theme-v2');
+          document.documentElement.setAttribute(
+            'data-theme',
+            saved === 'dark' ? 'dark' : 'light'
+          );
+        } catch (_) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
       })();
     </script>
   </head>

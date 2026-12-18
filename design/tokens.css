@@ -1,36 +1,36 @@
 /* RadixLab Design System — tokens.css
- * Single source of truth for all raw values (ui-design + anti-slop-design).
- * Archetype: Braun / Precision Digital-Logic Hardware Instrument.
+ * Pure Crisp White Light Default + Clean Academic Editorial Typography.
+ * Single source of truth for all raw values.
  */
 
 :root,
 :root[data-theme="light"] {
-  /* Surfaces — Laboratory Stone Paper */
-  --bg-canvas: #F5F3EE;
+  /* Surfaces — Pure Crisp White Page */
+  --bg-canvas: #FFFFFF;
   --bg-surface: #FFFFFF;
-  --bg-well: #ECE9E1;
-  --bg-well-hover: #E2DFD5;
+  --bg-well: #F8FAFC;
+  --bg-well-hover: #F1F5F9;
 
   /* Ink Hierarchy */
-  --ink-primary: #171614;
-  --ink-secondary: #524E48;
-  --ink-muted: #5C574F;
+  --ink-primary: #0F172A;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
 
-  /* Borders & Hairlines */
-  --border-hairline: #D6D2C9;
-  --border-strong: #A8A297;
+  /* Clean Borders */
+  --border-hairline: #E2E8F0;
+  --border-strong: #CBD5E1;
 
-  /* Action Accent — Signal Amber / Burnt Ochre (distinct from status hues, >= 5.3:1 contrast) */
-  --accent-action: #9A4700;
-  --accent-action-hover: #7C3800;
+  /* Primary Accent — Deep Academic Teal (>= 5.4:1 contrast vs white, zero AI purple/indigo) */
+  --accent-action: #0F766E;
+  --accent-action-hover: #115E59;
   --accent-action-ink: #FFFFFF;
-  --accent-wash: #FDF3E7;
+  --accent-wash: #F0FDFA;
 
-  /* Structural Bit Markers (paired with geometry + text, never hue alone) */
-  --msb-accent: #1E40AF;
-  --msb-wash: #EFF4FF;
-  --lsb-accent: #065F46;
-  --lsb-wash: #ECFDF5;
+  /* Structural Bit Markers (paired with thick top/bottom edges + text labels) */
+  --msb-accent: #1D4ED8;
+  --msb-wash: #EFF6FF;
+  --lsb-accent: #B45309;
+  --lsb-wash: #FFFBEB;
 
   /* State Tokens */
   --state-danger: #B91C1C;
@@ -38,31 +38,28 @@
   --state-ok: #047857;
   --state-ok-wash: #ECFDF5;
 
-  /* Elevation */
-  --shadow-panel: 0 1px 2px rgba(23, 22, 20, 0.05), 0 6px 18px -8px rgba(23, 22, 20, 0.06);
+  /* Soft Elevation */
+  --shadow-panel: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
 
-  /* Typography */
-  --font-sans: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, monospace;
+  /* Friendly, High-Legibility Typography */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
 
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
+  --text-xs: 0.78rem;
+  --text-sm: 0.9rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
 
-  --leading-tight: 1.2;
-  --leading-normal: 1.5;
-  --leading-relaxed: 1.62;
+  --leading-tight: 1.25;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.65;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
-
-  --tracking-tight: -0.02em;
-  --tracking-normal: 0em;
 
   /* 8pt / 4px Spatial Scale */
   --space-1: 0.25rem;
@@ -76,92 +73,55 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Nested Corner Radii (8px app buttons per ui-design) */
-  --radius-xs: 3px;
-  --radius-sm: 5px;
+  /* Nested Corner Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 14px;
   --radius-pill: 9999px;
 
-  /* Control Geometry */
-  --control-height: 2.75rem; /* 44px touch target floor */
-  --control-height-sm: 2.25rem;
-  --max-layout-width: 82rem;
+  /* Focused Single-Column Reading Geometry */
+  --control-height: 2.75rem; /* 44px touch floor */
+  --max-layout-width: 54rem;
   --border-width-thin: 1px;
   --border-width-thick: 2px;
   --border-width-double: 3px;
 
-  /* Motion & Z-Index */
+  /* Motion */
   --duration-instant: 0ms;
   --duration-fast: 140ms;
   --duration-press: 70ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --scale-press: 0.975;
-
-  --z-sticky: 20;
-  --z-popover: 40;
+  --scale-press: 0.98;
 }
 
 :root[data-theme="dark"] {
-  --bg-canvas: #0D0F10;
-  --bg-surface: #15181A;
-  --bg-well: #1C2023;
-  --bg-well-hover: #252A2E;
+  --bg-canvas: #0F1419;
+  --bg-surface: #161D24;
+  --bg-well: #1E2730;
+  --bg-well-hover: #27323D;
 
-  --ink-primary: #ECEAE4;
-  --ink-secondary: #B8B5AC;
-  --ink-muted: #9C988F;
+  --ink-primary: #F1F5F9;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
 
-  --border-hairline: #2A2F33;
-  --border-strong: #454C52;
+  --border-hairline: #2A3642;
+  --border-strong: #3E4E5E;
 
-  --accent-action: #F59E0B;
-  --accent-action-hover: #FBBF24;
-  --accent-action-ink: #111315;
-  --accent-wash: #261D0B;
+  --accent-action: #2DD4BF;
+  --accent-action-hover: #5EEAD4;
+  --accent-action-ink: #0B1315;
+  --accent-wash: #112A2A;
 
   --msb-accent: #60A5FA;
-  --msb-wash: #132038;
-  --lsb-accent: #34D399;
-  --lsb-wash: #0D2920;
+  --msb-wash: #15253D;
+  --lsb-accent: #FBBF24;
+  --lsb-wash: #2B210E;
 
   --state-danger: #F87171;
-  --state-danger-wash: #2C1416;
+  --state-danger-wash: #2C1517;
   --state-ok: #34D399;
-  --state-ok-wash: #0D2920;
+  --state-ok-wash: #0E2920;
 
-  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --bg-canvas: #0D0F10;
-    --bg-surface: #15181A;
-    --bg-well: #1C2023;
-    --bg-well-hover: #252A2E;
-
-    --ink-primary: #ECEAE4;
-    --ink-secondary: #B8B5AC;
-    --ink-muted: #9C988F;
-
-    --border-hairline: #2A2F33;
-    --border-strong: #454C52;
-
-    --accent-action: #F59E0B;
-    --accent-action-hover: #FBBF24;
-    --accent-action-ink: #111315;
-    --accent-wash: #261D0B;
-
-    --msb-accent: #60A5FA;
-    --msb-wash: #132038;
-    --lsb-accent: #34D399;
-    --lsb-wash: #0D2920;
-
-    --state-danger: #F87171;
-    --state-danger-wash: #2C1416;
-    --state-ok: #34D399;
-    --state-ok-wash: #0D2920;
-
-    --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
-  }
+  --shadow-panel: 0 1px 3px rgba(0, 0, 0, 0.3);
 }

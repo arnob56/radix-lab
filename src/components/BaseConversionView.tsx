@@ -4,14 +4,23 @@ import { convertAllBases, toggleRegisterBit } from '../engine/radix';
 import { BitRegisterStrip } from './BitRegisterStrip';
 import { ArrowRightIcon, BoltIcon, CheckIcon, CopyIcon, SwapIcon } from './Icons';
 
-const BASES: { base: Base; short: string; name: string }[] = [
-  { base: 2, short: 'BIN (2)', name: 'Binary' },
-  { base: 8, short: 'OCT (8)', name: 'Octal' },
-  { base: 10, short: 'DEC (10)', name: 'Decimal' },
-  { base: 16, short: 'HEX (16)', name: 'Hexadecimal' },
+const BASES: { base: Base; label: string; name: string; hint: string }[] = [
+  { base: 10, label: 'Decimal (Base 10)', name: 'Decimal', hint: 'e.g. 25.625' },
+  { base: 2, label: 'Binary (Base 2)', name: 'Binary', hint: 'e.g. 11001.101' },
+  { base: 8, label: 'Octal (Base 8)', name: 'Octal', hint: 'e.g. 31.5' },
+  { base: 16, label: 'Hexadecimal (Base 16)', name: 'Hexadecimal', hint: 'e.g. 2F.A' },
+];
+
+const QUICK_EXAMPLES: { label: string; val: string; from: Base; to: Base }[] = [
+  { label: '25.625 (Dec -> Bin)', val: '25.625', from: 10, to: 2 },
+  { label: '101101.101 (Bin -> Hex)', val: '101101.101', from: 2, to: 16 },
+  { label: '2F.A (Hex -> Oct)', val: '2F.A', from: 16, to: 8 },
+  { label: '0.1 (Repeating fraction)', val: '0.1', from: 10, to: 2 },
 ];
 
 const PRECISIONS = [4, 8, 12, 16] as const;
+
+type SolutionTab = 'steps' | 'shortcut' | 'both';
 
 interface BaseConversionViewProps {
   inputValue: string;
@@ -34,7 +43,7 @@ const GroupBlocksRow: React.FC<{ groups: BitGroupBlock[] }> = ({ groups }) => {
     <div className="group-grid">
       {intGroups.map((g, i) => (
         <div key={`ig-${i}`} className="group-card">
-          <span className="group-weights">{g.weightsLabel}</span>
+          <span className="group-weights">Weights {g.weightsLabel}</span>
           <span className="group-bits">{g.bits}</span>
           <span className="group-arrow">{g.activeWeightsSum}</span>
           <span className="group-digit">{g.digit}</span>
@@ -42,12 +51,12 @@ const GroupBlocksRow: React.FC<{ groups: BitGroupBlock[] }> = ({ groups }) => {
       ))}
       {fracGroups.length > 0 && (
         <>
-          <div className="group-card-radix" aria-label="Radix point">
+          <div className="group-card-radix" aria-label="Decimal point">
             .
           </div>
           {fracGroups.map((g, i) => (
             <div key={`fg-${i}`} className="group-card">
-              <span className="group-weights">{g.weightsLabel}</span>
+              <span className="group-weights">Weights {g.weightsLabel}</span>
               <span className="group-bits">{g.bits}</span>
               <span className="group-arrow">{g.activeWeightsSum}</span>
               <span className="group-digit">{g.digit}</span>
@@ -71,15 +80,19 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
   onPrecisionChange,
   onInspectComplement,
 }) => {
-  const [copiedBase, setCopiedBase] = useState<Base | null>(null);
-  const bundle = convertAllBases(inputValue, fromBase, toBase, precision);
+  const [copiedBase, setCopiedBase] = useState<Base | 'hero' | null>(null);
+  const [solutionTab, setSolutionTab] = useState<SolutionTab>('steps');
 
-  const handleCopyValue = (base: Base, text: string) => {
+  const bundle = convertAllBases(inputValue, fromBase, toBase, precision);
+  const fromMeta = BASES.find((b) => b.base === fromBase)!;
+  const toMeta = BASES.find((b) => b.base === toBase)!;
+
+  const handleCopy = (key: Base | 'hero', text: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(text).catch(() => {});
     }
-    setCopiedBase(base);
-    setTimeout(() => setCopiedBase((prev) => (prev === base ? null : prev)), 1500);
+    setCopiedBase(key);
+    setTimeout(() => setCopiedBase((prev) => (prev === key ? null : prev)), 1500);
   };
 
   const handleBitToggle = (bitIndexFromLeft: number) => {
@@ -98,191 +111,204 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
 
   return (
     <>
-      <section className="panel" aria-label="Base conversion controls and live readout">
-        <div className="control-deck">
-          <div>
-            <div className="field-stack">
-              <label htmlFor="radix-source-input" className="field-label">
-                Input Value (Supports Integers, Radix Fractions like 25.625, and Negative Sign)
-              </label>
-              <input
-                id="radix-source-input"
-                type="text"
-                className="field-input"
-                value={inputValue}
-                onChange={(e) => onInputChange(e.target.value)}
-                spellCheck={false}
-                autoComplete="off"
-                aria-invalid={!bundle.ok}
-                aria-describedby="radix-input-feedback"
-                placeholder="Enter number (e.g. 25.625 or 2F.A)"
-              />
-              {!bundle.ok ? (
-                <p id="radix-input-feedback" className="field-error" role="alert">
-                  {bundle.error}
-                </p>
-              ) : (
-                <p id="radix-input-feedback" className="field-meta">
-                  Parsed Base-{fromBase} value:{' '}
-                  <code>
-                    {bundle.parsed.sign === -1 ? '-' : ''}
-                    {bundle.parsed.intDigits}
-                    {bundle.parsed.fracDigits ? `.${bundle.parsed.fracDigits}` : ''}
-                  </code>
-                  {bundle.parsed.fracNum > 0n && (
-                    <>
-                      {' '}
-                      (exact rational fractional part:{' '}
-                      <code>
-                        {bundle.parsed.fracNum.toString()}/{bundle.parsed.fracDen.toString()}
-                      </code>
-                      )
-                    </>
-                  )}
-                </p>
-              )}
-            </div>
+      {/* 1. Simple, Clean Converter Card */}
+      <section className="panel" aria-label="Number base converter">
+        <div className="converter-picker-grid">
+          <div className="field-stack">
+            <label htmlFor="from-base-select" className="field-label">
+              Convert From
+            </label>
+            <select
+              id="from-base-select"
+              className="base-select"
+              value={fromBase}
+              onChange={(e) => onFromBaseChange(Number(e.target.value) as Base)}
+            >
+              {BASES.map((b) => (
+                <option key={`opt-from-${b.base}`} value={b.base}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            <div className="base-selector-row">
-              <div className="field-stack">
-                <span className="field-label">From Base</span>
-                <div className="seg-group" role="group" aria-label="Source base">
-                  {BASES.map((b) => (
-                    <button
-                      key={`from-${b.base}`}
-                      type="button"
-                      className="seg-btn"
-                      aria-pressed={fromBase === b.base}
-                      onClick={() => onFromBaseChange(b.base)}
-                    >
-                      {b.short}
-                    </button>
-                  ))}
-                </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-icon"
+            onClick={onSwapBases}
+            aria-label="Swap From and To bases"
+            title="Swap From and To bases"
+          >
+            <SwapIcon size={17} />
+          </button>
+
+          <div className="field-stack">
+            <label htmlFor="to-base-select" className="field-label">
+              Convert To
+            </label>
+            <select
+              id="to-base-select"
+              className="base-select"
+              value={toBase}
+              onChange={(e) => onToBaseChange(Number(e.target.value) as Base)}
+            >
+              {BASES.map((b) => (
+                <option key={`opt-to-${b.base}`} value={b.base}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="field-stack">
+          <label htmlFor="radix-source-input" className="field-label">
+            Enter {fromMeta.name} Number (whole numbers or fractions)
+          </label>
+          <input
+            id="radix-source-input"
+            type="text"
+            className="field-input"
+            value={inputValue}
+            onChange={(e) => onInputChange(e.target.value)}
+            spellCheck={false}
+            autoComplete="off"
+            aria-invalid={!bundle.ok}
+            aria-describedby="radix-input-feedback"
+            placeholder={fromMeta.hint}
+          />
+          {!bundle.ok && (
+            <p id="radix-input-feedback" className="field-error" role="alert">
+              {bundle.error}
+            </p>
+          )}
+        </div>
+
+        <div className="examples-row">
+          <span className="examples-label">Try an example:</span>
+          {QUICK_EXAMPLES.map((ex) => (
+            <button
+              key={ex.label}
+              type="button"
+              className="chip-btn"
+              aria-pressed={
+                inputValue === ex.val && fromBase === ex.from && toBase === ex.to
+              }
+              onClick={() => {
+                onInputChange(ex.val);
+                onFromBaseChange(ex.from);
+                onToBaseChange(ex.to);
+              }}
+            >
+              {ex.label}
+            </button>
+          ))}
+        </div>
+
+        {bundle.ok && (
+          <>
+            {/* Big Clear Result Banner */}
+            <div className="hero-answer-box" aria-live="polite">
+              <div>
+                <span className="hero-answer-label">
+                  {toMeta.name} Result (Base {toBase})
+                </span>
+                <div className="hero-answer-value">{bundle.outputs[toBase].formatted}</div>
+                {!bundle.outputs[toBase].terminates && bundle.outputs[toBase].cycleNotation && (
+                  <span className="field-meta">
+                    Repeating pattern: <code>{bundle.outputs[toBase].cycleNotation}</code>
+                  </span>
+                )}
               </div>
 
               <button
                 type="button"
-                className="btn btn-secondary btn-icon"
-                onClick={onSwapBases}
-                aria-label="Swap source and target bases"
-                title="Swap source and target bases"
+                className="btn btn-primary"
+                onClick={() => handleCopy('hero', bundle.outputs[toBase].formatted)}
               >
-                <SwapIcon size={16} />
+                {copiedBase === 'hero' ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
+                <span>{copiedBase === 'hero' ? 'Copied' : 'Copy Result'}</span>
               </button>
-
-              <div className="field-stack">
-                <span className="field-label">To Base (Walkthrough Target)</span>
-                <div className="seg-group" role="group" aria-label="Target base">
-                  {BASES.map((b) => (
-                    <button
-                      key={`to-${b.base}`}
-                      type="button"
-                      className="seg-btn"
-                      aria-pressed={toBase === b.base}
-                      onClick={() => onToBaseChange(b.base)}
-                    >
-                      {b.short}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
 
-            <div className="base-selector-row">
-              <div className="field-stack">
-                <span className="field-label">Fractional Radix Places</span>
-                <div className="seg-group" role="group" aria-label="Fractional precision places">
-                  {PRECISIONS.map((p) => (
-                    <button
-                      key={`prec-${p}`}
-                      type="button"
-                      className="seg-btn"
-                      aria-pressed={precision === p}
-                      onClick={() => onPrecisionChange(p)}
-                    >
-                      {p} digits
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {bundle.ok && bundle.parsed.sign === -1 && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => onInspectComplement(bundle.outputs[10].formatted)}
-                >
-                  <span>Inspect {bundle.outputs[10].formatted} in 1&apos;s &amp; 2&apos;s Complement</span>
-                  <ArrowRightIcon size={15} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <div className="panel-head">
-              <div>
-                <h2 className="panel-title">Simultaneous 4-Base Readout</h2>
-                <p className="panel-desc">
-                  Select any row to focus its step-by-step derivation below.
-                </p>
-              </div>
-            </div>
-
-            <div className="readout-list">
+            {/* Clean 4-Base Overview */}
+            <div className="all-bases-grid" aria-label="All 4 number bases">
               {BASES.map((b) => {
-                const out = bundle.ok ? bundle.outputs[b.base] : null;
-                const isTarget = toBase === b.base;
+                const out = bundle.outputs[b.base];
                 return (
                   <div
-                    key={`readout-${b.base}`}
-                    className="readout-row"
-                    data-active-target={isTarget ? 'true' : 'false'}
+                    key={`mini-${b.base}`}
+                    className="base-mini-card"
+                    data-active={toBase === b.base ? 'true' : 'false'}
                   >
-                    <div className="readout-base-tag">
-                      <span className="readout-base-name">{b.name}</span>
-                      <span className="readout-base-radix">Base {b.base}</span>
-                    </div>
+                    <button
+                      type="button"
+                      className="base-mini-select"
+                      onClick={() => onToBaseChange(b.base)}
+                    >
+                      <span className="base-mini-title">
+                        {b.name} (Base {b.base})
+                      </span>
+                      <span className="base-mini-val">{out.formatted}</span>
+                    </button>
 
-                    <div className="readout-value-col">
-                      <div className="readout-value">{out ? out.formatted : '—'}</div>
-                      {out && !out.terminates && out.cycleNotation && (
-                        <span className="pill-tag">Repeating: {out.cycleNotation}</span>
-                      )}
-                    </div>
-
-                    <div className="topbar-actions">
-                      {!isTarget && (
-                        <button
-                          type="button"
-                          className="chip-btn"
-                          onClick={() => onToBaseChange(b.base)}
-                        >
-                          Show Steps
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-icon"
-                        disabled={!out}
-                        onClick={() => out && handleCopyValue(b.base, out.formatted)}
-                        aria-label={`Copy ${b.name} value`}
-                        title={`Copy ${b.name} value`}
-                      >
-                        {copiedBase === b.base ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-icon"
+                      onClick={() => handleCopy(b.base, out.formatted)}
+                      aria-label={`Copy ${b.name} value`}
+                      title={`Copy ${b.name} value`}
+                    >
+                      {copiedBase === b.base ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
+                    </button>
                   </div>
                 );
               })}
             </div>
-          </div>
-        </div>
+
+            {bundle.parsed.sign === -1 && (
+              <div style={{ marginTop: 'var(--space-4)' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => onInspectComplement(bundle.outputs[10].formatted)}
+                >
+                  <span>
+                    See {bundle.outputs[10].formatted} in 1&apos;s &amp; 2&apos;s Complement
+                  </span>
+                  <ArrowRightIcon size={15} />
+                </button>
+              </div>
+            )}
+
+            <details className="advanced-disclosure">
+              <summary>More settings (fraction digits: {precision})</summary>
+              <div className="advanced-body">
+                <div className="field-stack">
+                  <span className="field-label">Digits shown after the point for fractions</span>
+                  <div className="seg-group" role="group" aria-label="Fractional precision places">
+                    {PRECISIONS.map((p) => (
+                      <button
+                        key={`prec-${p}`}
+                        type="button"
+                        className="seg-btn"
+                        aria-pressed={precision === p}
+                        onClick={() => onPrecisionChange(p)}
+                      >
+                        {p} digits
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </details>
+          </>
+        )}
       </section>
 
       {bundle.ok && (
         <>
+          {/* 2. MSB & LSB Interactive Bit Boxes */}
           <BitRegisterStrip
             cells={bundle.register.cells}
             msb={bundle.register.msb}
@@ -292,59 +318,71 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
             onToggleBit={handleBitToggle}
           />
 
-          <div className="derivation-grid">
-            {/* LEFT: Formal Mathematical Proof */}
-            <section className="panel" aria-label="Standard Step-by-Step Process">
-              <div className="panel-head">
-                <div>
-                  <h2 className="panel-title">Standard Step-by-Step Process</h2>
-                  <p className="panel-desc">{bundle.proof.summary}</p>
-                </div>
-                <span className="pill-tag">{bundle.proof.title}</span>
+          {/* 3. Calm Tabbed Solution Card: Step-by-Step vs. Fast Shortcut */}
+          <section className="panel" aria-label="How to solve this conversion">
+            <div className="panel-head">
+              <div>
+                <h2 className="panel-title">
+                  How to Convert {bundle.parsed.trimmed} ({fromMeta.name} to {toMeta.name})
+                </h2>
+                <p className="panel-desc">
+                  Choose the standard classroom method or the fast exam shortcut.
+                </p>
               </div>
 
-              <div className="step-list">
-                {bundle.parsed.sign === -1 && (
-                  <div className="step-block">
-                    <div className="step-head">
-                      <h3 className="step-title">Sign Handling</h3>
-                      <span className="pill-tag">Signed Magnitude</span>
-                    </div>
-                    <p className="step-prose">
-                      Positional base conversion converts the unsigned magnitude{' '}
-                      <code>
-                        {bundle.parsed.intDigits}
-                        {bundle.parsed.fracDigits ? `.${bundle.parsed.fracDigits}` : ''}
-                      </code>{' '}
-                      and preserves the leading minus sign (<code>-</code>). For hardware signed bit
-                      registers without a minus symbol, switch to{' '}
-                      <strong>1&apos;s &amp; 2&apos;s Complement</strong> mode.
-                    </p>
-                  </div>
-                )}
+              <div className="seg-group" role="group" aria-label="Explanation style">
+                <button
+                  type="button"
+                  className="seg-btn"
+                  aria-pressed={solutionTab === 'steps'}
+                  onClick={() => setSolutionTab('steps')}
+                >
+                  Step-by-Step Explanation
+                </button>
+                <button
+                  type="button"
+                  className="seg-btn"
+                  aria-pressed={solutionTab === 'shortcut'}
+                  onClick={() => setSolutionTab('shortcut')}
+                >
+                  <BoltIcon size={15} />
+                  <span>Fast Shortcut</span>
+                </button>
+                <button
+                  type="button"
+                  className="seg-btn"
+                  aria-pressed={solutionTab === 'both'}
+                  onClick={() => setSolutionTab('both')}
+                >
+                  Show Both
+                </button>
+              </div>
+            </div>
 
+            {(solutionTab === 'steps' || solutionTab === 'both') && (
+              <div className="step-list">
                 {bundle.proof.positionalTerms.length > 0 && (
                   <div className="step-block">
                     <div className="step-head">
                       <h3 className="step-title">
-                        Stage 1: Positional Power Expansion (Base {fromBase} to Base 10)
+                        Step 1: Multiply each {fromMeta.name} digit by its place value ({fromBase}^n)
                       </h3>
-                      <span className="pill-tag">Sum of d_i x {fromBase}^i</span>
+                      <span className="pill-tag">Convert to Decimal</span>
                     </div>
                     <p className="step-prose">
-                      Multiply each digit by <code>{fromBase}^position</code> (positive powers left
-                      of the radix point, negative powers right of the radix point) and add all
-                      contributions:
+                      Digits left of the dot use positive powers (<code>{fromBase}^0, {fromBase}^1...</code>).
+                      Digits right of the dot use negative powers (<code>{fromBase}^-1, {fromBase}^-2...</code>).
+                      Add all the results together:
                     </p>
                     <div className="table-scroll">
                       <table className="proof-table">
                         <thead>
                           <tr>
                             <th>Digit</th>
-                            <th>Decimal Digit</th>
-                            <th>Position Weight</th>
-                            <th>Decimal Weight</th>
-                            <th>Contribution</th>
+                            <th>Value</th>
+                            <th>Place Power</th>
+                            <th>Place Worth</th>
+                            <th>Digit x Worth</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -363,10 +401,9 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                       </table>
                     </div>
                     <div className="formula-box" style={{ marginTop: 'var(--space-3)' }}>
-                      {bundle.proof.positionalTerms
-                        .map((t) => `(${t.digitValue} x ${t.base}^${t.power})`)
-                        .join(' + ')}{' '}
-                      = <strong>{bundle.outputs[10].formatted.replace(/^-/, '')}</strong> (Base 10)
+                      Total ={' '}
+                      {bundle.proof.positionalTerms.map((t) => t.termDecimal).join(' + ')} ={' '}
+                      <strong>{bundle.outputs[10].formatted.replace(/^-/, '')}</strong> (in Decimal)
                     </div>
                   </div>
                 )}
@@ -375,49 +412,45 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                   <div className="step-block">
                     <div className="step-head">
                       <h3 className="step-title">
-                        {bundle.proof.positionalTerms.length > 0 ? 'Stage 2A' : 'Stage 1'}: Integer
-                        Part via Repeated Division by {toBase}
+                        {bundle.proof.positionalTerms.length > 0 ? 'Step 2' : 'Step 1'}: Divide the
+                        whole number ({bundle.parsed.intValue.toString(10)}) repeatedly by {toBase}
                       </h3>
-                      <span className="pill-tag">Read Remainders Bottom-Up</span>
+                      <span className="pill-tag">Read remainders bottom to top</span>
                     </div>
                     <p className="step-prose">
-                      Divide the decimal integer{' '}
-                      <code>{bundle.parsed.intValue.toString(10)}</code> repeatedly by{' '}
-                      <code>{toBase}</code> until the quotient reaches <code>0</code>. The first
-                      remainder becomes the integer <strong>LSB</strong> and the final remainder
-                      becomes the <strong>MSB</strong>.
+                      Keep dividing the quotient by <code>{toBase}</code> until you reach{' '}
+                      <code>0</code>. Write down each remainder, then read the remainders from{' '}
+                      <strong>bottom (MSB) to top (LSB)</strong>:
                     </p>
                     <div className="table-scroll">
                       <table className="proof-table">
                         <thead>
                           <tr>
-                            <th>Step</th>
-                            <th>Division</th>
-                            <th>Quotient</th>
-                            <th>Remainder (Dec)</th>
-                            <th>Base-{toBase} Digit</th>
-                            <th>Bit Role</th>
+                            <th>Divide by {toBase}</th>
+                            <th>New Quotient</th>
+                            <th>Remainder</th>
+                            <th>{toMeta.name} Digit</th>
+                            <th>Position</th>
                           </tr>
                         </thead>
                         <tbody>
                           {bundle.proof.intDivSteps.map((s) => (
                             <tr key={`div-${s.stepNumber}`}>
-                              <td>{s.stepNumber}</td>
                               <td>
-                                {s.dividend} / {s.divisor}
+                                {s.dividend} ÷ {s.divisor}
                               </td>
                               <td>{s.quotient}</td>
                               <td>{s.remainderDec}</td>
                               <td className="proof-highlight">{s.remainderDigit}</td>
-                              <td>{s.roleNote ?? '—'}</td>
+                              <td>{s.roleNote ?? ''}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                     <div className="formula-box" style={{ marginTop: 'var(--space-3)' }}>
-                      Reading remainders bottom-to-top: <strong>{bundle.outputs[toBase].intStr}</strong>{' '}
-                      (Base {toBase})
+                      Whole-number part (reading bottom-up):{' '}
+                      <strong>{bundle.outputs[toBase].intStr}</strong>
                     </div>
                   </div>
                 )}
@@ -426,42 +459,38 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                   <div className="step-block">
                     <div className="step-head">
                       <h3 className="step-title">
-                        {bundle.proof.positionalTerms.length > 0 ? 'Stage 2B' : 'Stage 2'}:
-                        Fractional Part via Repeated Multiplication by {toBase}
+                        {bundle.proof.positionalTerms.length > 0 ? 'Step 3' : 'Step 2'}: Multiply
+                        the fraction part repeatedly by {toBase}
                       </h3>
-                      <span className="pill-tag">Read Carries Top-Down</span>
+                      <span className="pill-tag">Read carries top to bottom</span>
                     </div>
                     <p className="step-prose">
-                      Multiply the fractional remainder repeatedly by <code>{toBase}</code>. Record
-                      each whole-number integer carry from top to bottom until the remaining
-                      fraction reaches <code>0</code> (or repeats a previously seen remainder):
+                      Multiply the fraction by <code>{toBase}</code> at each line. The whole number
+                      before the dot becomes your next digit (read from <strong>top to bottom</strong>),
+                      and the leftover fraction continues to the next line:
                     </p>
                     <div className="table-scroll">
                       <table className="proof-table">
                         <thead>
                           <tr>
-                            <th>Step</th>
-                            <th>Multiplication</th>
-                            <th>Product</th>
-                            <th>Integer Carry</th>
-                            <th>Base-{toBase} Digit</th>
-                            <th>Remaining Fraction</th>
+                            <th>Multiply by {toBase}</th>
+                            <th>Result</th>
+                            <th>Digit Taken</th>
+                            <th>Leftover Fraction</th>
                           </tr>
                         </thead>
                         <tbody>
                           {bundle.proof.fracMultSteps.map((m) => (
                             <tr key={`mult-${m.stepNumber}`}>
-                              <td>-{m.stepNumber}</td>
                               <td>
-                                {m.inputFractionDec} x {m.multiplier}
+                                {m.inputFractionDec} × {m.multiplier}
                               </td>
                               <td>{m.productDec}</td>
-                              <td>{m.carryDec}</td>
                               <td className="proof-highlight">{m.carryDigit}</td>
                               <td>
                                 {m.remainderFractionDec}
-                                {m.remainderFractionDec === '0' ? ' (Terminates)' : ''}
-                                {m.repeatedCycleHit ? ' (Cycle repeats)' : ''}
+                                {m.remainderFractionDec === '0' ? ' (Done!)' : ''}
+                                {m.repeatedCycleHit ? ' (Pattern repeats)' : ''}
                               </td>
                             </tr>
                           ))}
@@ -469,25 +498,23 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                       </table>
                     </div>
                     <div className="formula-box" style={{ marginTop: 'var(--space-3)' }}>
-                      Reading carries top-to-bottom: <strong>.{bundle.outputs[toBase].fracStr}</strong>
-                      {!bundle.outputs[toBase].terminates && bundle.outputs[toBase].cycleNotation && (
-                        <> (Exact repeating cycle: {bundle.outputs[toBase].cycleNotation})</>
-                      )}
+                      Fractional part (reading top-down):{' '}
+                      <strong>.{bundle.outputs[toBase].fracStr}</strong>
                     </div>
                   </div>
                 )}
 
                 <div className="step-block">
                   <div className="step-head">
-                    <h3 className="step-title">Verified Result</h3>
+                    <h3 className="step-title">Final Answer</h3>
                     <span
                       className={`pill-tag ${
                         bundle.outputs[toBase].terminates ? 'badge-ok' : ''
                       }`}
                     >
                       {bundle.outputs[toBase].terminates
-                        ? 'Exact Representation'
-                        : `Truncated to ${precision} places`}
+                        ? 'Exact Answer'
+                        : `Truncated to ${precision} digits`}
                     </span>
                   </div>
                   <div className="formula-box">
@@ -495,28 +522,21 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                   </div>
                 </div>
               </div>
-            </section>
+            )}
 
-            {/* RIGHT: Fast Mental / Exam Shortcut Technique */}
-            <section className="panel" aria-label="Fast Shortcut Technique">
-              <div className="panel-head">
-                <div>
-                  <h2 className="panel-title">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                      <BoltIcon size={17} />
-                      <span>Shortcut Technique: {bundle.shortcut.title}</span>
-                    </span>
-                  </h2>
-                  <p className="panel-desc">{bundle.shortcut.whyFaster}</p>
-                </div>
-                <span className="pill-tag">{bundle.shortcut.badge}</span>
-              </div>
-
-              <div className="step-list">
+            {(solutionTab === 'shortcut' || solutionTab === 'both') && (
+              <div
+                className="step-list"
+                style={solutionTab === 'both' ? { marginTop: 'var(--space-5)' } : undefined}
+              >
                 <div className="step-block">
                   <div className="step-head">
-                    <h3 className="step-title">How to Do It Fast by Hand</h3>
+                    <h3 className="step-title">
+                      Fast Shortcut: {bundle.shortcut.title}
+                    </h3>
+                    <span className="pill-tag">{bundle.shortcut.badge}</span>
                   </div>
+                  <p className="step-prose">{bundle.shortcut.whyFaster}</p>
                   <ol
                     style={{
                       margin: 0,
@@ -538,18 +558,9 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                     <div className="step-head">
                       <h3 className="step-title">
                         {bundle.shortcut.kind === 'binary-bridge'
-                          ? `Pass 1: Expand Base-${fromBase} Digits to Binary`
-                          : 'Direct Bit-Block Mapping'}
+                          ? `1. Convert each Base-${fromBase} digit into Binary blocks`
+                          : 'Group bits and add the weights in each box'}
                       </h3>
-                      <span className="pill-tag">
-                        {bundle.shortcut.kind === 'binary-bridge'
-                          ? fromBase === 8
-                            ? '4-2-1 Triads'
-                            : '8-4-2-1 Nibbles'
-                          : bundle.shortcut.groupWidth === 3
-                            ? '4-2-1 Triads'
-                            : '8-4-2-1 Nibbles'}
-                      </span>
                     </div>
                     <GroupBlocksRow groups={bundle.shortcut.sourceGroups} />
                   </div>
@@ -559,11 +570,8 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                   <div className="step-block">
                     <div className="step-head">
                       <h3 className="step-title">
-                        Pass 2: Regroup Binary Stream Outward from Radix Point into Base {toBase}
+                        2. Re-group the bits into {toBase === 8 ? '3-bit (4-2-1)' : '4-bit (8-4-2-1)'} boxes for {toMeta.name}
                       </h3>
-                      <span className="pill-tag">
-                        {toBase === 8 ? '4-2-1 Triads' : '8-4-2-1 Nibbles'}
-                      </span>
                     </div>
                     <GroupBlocksRow groups={bundle.shortcut.targetGroups} />
                   </div>
@@ -572,17 +580,14 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                 {bundle.shortcut.powerWeights && bundle.shortcut.powerWeights.length > 0 && (
                   <div className="step-block">
                     <div className="step-head">
-                      <h3 className="step-title">Active Power-of-Two Weight Strip</h3>
-                      <span className="pill-tag">Sum 1-Bit Columns Only</span>
+                      <h3 className="step-title">Add only the boxes where the bit is 1</h3>
                     </div>
                     <div className="group-grid">
                       {bundle.shortcut.powerWeights.map((pw) => (
                         <div
                           key={`pw-${pw.power}`}
                           className="group-card"
-                          style={{
-                            opacity: pw.bit === '1' ? 1 : 0.45,
-                          }}
+                          style={{ opacity: pw.bit === '1' ? 1 : 0.42 }}
                         >
                           <span className="group-weights">2^{pw.power}</span>
                           <span className="group-bits">{pw.bit}</span>
@@ -598,8 +603,7 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                 {bundle.shortcut.hornerSteps && bundle.shortcut.hornerSteps.length > 0 && (
                   <div className="step-block">
                     <div className="step-head">
-                      <h3 className="step-title">Horner&apos;s Left-to-Right Multiply-Add Chain</h3>
-                      <span className="pill-tag">No Large Exponents Needed</span>
+                      <h3 className="step-title">Quick Multiply-and-Add Chain</h3>
                     </div>
                     <div className="formula-box">
                       {bundle.shortcut.hornerSteps.map((line, idx) => (
@@ -609,8 +613,8 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                   </div>
                 )}
               </div>
-            </section>
-          </div>
+            )}
+          </section>
         </>
       )}
     </>

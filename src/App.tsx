@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Base, BitWidth } from './engine/types';
 import { autoSelectComplementRegister } from './engine/complement';
-import { SPECIMEN_PRESETS, TopBar, type SpecimenPreset, type WorkbenchMode } from './components/TopBar';
+import { TopBar, type WorkbenchMode } from './components/TopBar';
 import { BaseConversionView } from './components/BaseConversionView';
 import { ComplementView, type ComplementDirection } from './components/ComplementView';
 
@@ -68,8 +68,7 @@ function readInitialUrlState(): UrlState {
 function readInitialTheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';
   const attr = document.documentElement.getAttribute('data-theme');
-  if (attr === 'light' || attr === 'dark') return attr;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return attr === 'dark' ? 'dark' : 'light';
 }
 
 export const App: React.FC = () => {
@@ -114,7 +113,7 @@ export const App: React.FC = () => {
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     try {
-      localStorage.setItem('radixlab-theme', next);
+      localStorage.setItem('radixlab-theme-v2', next);
     } catch {
       // storage unavailable
     }
@@ -133,20 +132,6 @@ export const App: React.FC = () => {
     setToBase(fromBase);
   };
 
-  const handleSelectPreset = (preset: SpecimenPreset) => {
-    setMode(preset.mode);
-    if (preset.mode === 'conversion') {
-      setInputValue(preset.val);
-      if (preset.fromBase) setFromBase(preset.fromBase);
-      if (preset.toBase) setToBase(preset.toBase);
-    } else {
-      setCompDir('encode');
-      setCompDec(preset.val);
-      if (preset.bitWidth) setBitWidth(preset.bitWidth);
-      if (preset.fracBits !== undefined) setFracBits(preset.fracBits);
-    }
-  };
-
   const handleInspectComplement = (decimalVal: string) => {
     const picked = autoSelectComplementRegister(decimalVal, bitWidth, fracBits);
     setMode('complement');
@@ -156,33 +141,18 @@ export const App: React.FC = () => {
     setFracBits(picked.fracBits);
   };
 
-  const activePreset = SPECIMEN_PRESETS.find((p) =>
-    p.mode === 'conversion'
-      ? mode === 'conversion' &&
-        p.val === inputValue &&
-        p.fromBase === fromBase &&
-        p.toBase === toBase
-      : mode === 'complement' &&
-        compDir === 'encode' &&
-        p.val === compDec &&
-        p.bitWidth === bitWidth &&
-        p.fracBits === fracBits,
-  );
-
   return (
     <div className="app-shell">
       <TopBar
         mode={mode}
         theme={theme}
         copiedLink={copiedLink}
-        activePresetId={activePreset?.id}
         onModeChange={setMode}
         onToggleTheme={handleToggleTheme}
         onCopyPermalink={handleCopyPermalink}
-        onSelectPreset={handleSelectPreset}
       />
 
-      <main style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      <main style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
         {mode === 'conversion' ? (
           <BaseConversionView
             inputValue={inputValue}

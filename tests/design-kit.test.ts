@@ -36,13 +36,14 @@ function extractVarsFromBlock(css: string, blockHeaderRegex: RegExp): Map<string
 const EMOJI_REGEX = /\p{Extended_Pictographic}/u;
 
 describe('Design System Kit invariants (ui-design + anti-slop-design)', () => {
-  it('declares matching token sets in light, explicit dark, and media-query dark blocks', () => {
+  it('declares pure white light canvas (#FFFFFF) and matching token keys in light and dark blocks', () => {
     const tokens = readFileSync(TOKENS_PATH, 'utf8');
     const lightVars = extractVarsFromBlock(tokens, /:root,\s*:root\[data-theme="light"\]/);
     const darkExplicitVars = extractVarsFromBlock(tokens, /:root\[data-theme="dark"\]/);
-    const mediaBlockMatch = /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{([\s\S]*?\}\s*)\}/m.exec(tokens);
-    expect(mediaBlockMatch).not.toBeNull();
-    const darkMediaVars = extractVarsFromBlock(mediaBlockMatch![1], /:root:not\(\[data-theme\]\)/);
+
+    expect(lightVars.get('--bg-canvas')?.toUpperCase()).toBe('#FFFFFF');
+    expect(lightVars.get('--font-sans')).toContain('Plus Jakarta Sans');
+    expect(lightVars.get('--font-mono')).toContain('IBM Plex Mono');
 
     const requiredPaletteKeys = [
       '--bg-canvas',
@@ -71,9 +72,6 @@ describe('Design System Kit invariants (ui-design + anti-slop-design)', () => {
     for (const key of requiredPaletteKeys) {
       expect(lightVars.has(key), `Missing ${key} in light tokens`).toBe(true);
       expect(darkExplicitVars.has(key), `Missing ${key} in dark tokens`).toBe(true);
-      expect(darkMediaVars.get(key), `Drift on ${key} between explicit dark and prefers-color-scheme dark`).toBe(
-        darkExplicitVars.get(key),
-      );
     }
 
     const requiredScaleKeys = [
@@ -112,12 +110,13 @@ describe('Design System Kit invariants (ui-design + anti-slop-design)', () => {
     expect(strippedComments).toContain('prefers-reduced-motion: reduce');
   });
 
-  it('bans Inter font and emojis across all 3 design kit files', () => {
+  it('bans Inter and Space Grotesk fonts and emojis across all 3 design kit files', () => {
     const tokens = readFileSync(TOKENS_PATH, 'utf8');
     const kit = readFileSync(KIT_PATH, 'utf8');
     const readme = readFileSync(README_PATH, 'utf8');
 
     expect(tokens).not.toMatch(/\bInter\b/i);
+    expect(tokens).not.toMatch(/Space Grotesk/i);
     expect(kit).not.toMatch(/\bInter\b/i);
     expect(EMOJI_REGEX.test(tokens)).toBe(false);
     expect(EMOJI_REGEX.test(kit)).toBe(false);
