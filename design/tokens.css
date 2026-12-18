@@ -1,0 +1,167 @@
+/* RadixLab Design System — tokens.css
+ * Single source of truth for all raw values (ui-design + anti-slop-design).
+ * Archetype: Braun / Precision Digital-Logic Hardware Instrument.
+ */
+
+:root,
+:root[data-theme="light"] {
+  /* Surfaces — Laboratory Stone Paper */
+  --bg-canvas: #F5F3EE;
+  --bg-surface: #FFFFFF;
+  --bg-well: #ECE9E1;
+  --bg-well-hover: #E2DFD5;
+
+  /* Ink Hierarchy */
+  --ink-primary: #171614;
+  --ink-secondary: #524E48;
+  --ink-muted: #78736B;
+
+  /* Borders & Hairlines */
+  --border-hairline: #D6D2C9;
+  --border-strong: #A8A297;
+
+  /* Action Accent — Signal Amber / Burnt Ochre (distinct from status hues) */
+  --accent-action: #C25E00;
+  --accent-action-hover: #A64F00;
+  --accent-action-ink: #FFFFFF;
+  --accent-wash: #FDF3E7;
+
+  /* Structural Bit Markers (paired with geometry + text, never hue alone) */
+  --msb-accent: #1E40AF;
+  --msb-wash: #EFF4FF;
+  --lsb-accent: #065F46;
+  --lsb-wash: #ECFDF5;
+
+  /* State Tokens */
+  --state-danger: #B91C1C;
+  --state-danger-wash: #FEF2F2;
+  --state-ok: #047857;
+  --state-ok-wash: #ECFDF5;
+
+  /* Elevation */
+  --shadow-panel: 0 1px 2px rgba(23, 22, 20, 0.05), 0 6px 18px -8px rgba(23, 22, 20, 0.06);
+
+  /* Typography */
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.62;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0em;
+
+  /* 8pt / 4px Spatial Scale */
+  --space-1: 0.25rem;
+  --space-1-5: 0.375rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Nested Corner Radii (8px app buttons per ui-design) */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  /* Control Geometry */
+  --control-height: 2.75rem; /* 44px touch target floor */
+  --control-height-sm: 2.25rem;
+  --max-layout-width: 82rem;
+  --border-width-thin: 1px;
+  --border-width-thick: 2px;
+  --border-width-double: 3px;
+
+  /* Motion & Z-Index */
+  --duration-instant: 0ms;
+  --duration-fast: 140ms;
+  --duration-press: 70ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --scale-press: 0.975;
+
+  --z-sticky: 20;
+  --z-popover: 40;
+}
+
+:root[data-theme="dark"] {
+  --bg-canvas: #0D0F10;
+  --bg-surface: #15181A;
+  --bg-well: #1C2023;
+  --bg-well-hover: #252A2E;
+
+  --ink-primary: #ECEAE4;
+  --ink-secondary: #A6A39B;
+  --ink-muted: #78756E;
+
+  --border-hairline: #2A2F33;
+  --border-strong: #454C52;
+
+  --accent-action: #F59E0B;
+  --accent-action-hover: #FBBF24;
+  --accent-action-ink: #111315;
+  --accent-wash: #261D0B;
+
+  --msb-accent: #60A5FA;
+  --msb-wash: #132038;
+  --lsb-accent: #34D399;
+  --lsb-wash: #0D2920;
+
+  --state-danger: #F87171;
+  --state-danger-wash: #2C1416;
+  --state-ok: #34D399;
+  --state-ok-wash: #0D2920;
+
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg-canvas: #0D0F10;
+    --bg-surface: #15181A;
+    --bg-well: #1C2023;
+    --bg-well-hover: #252A2E;
+
+    --ink-primary: #ECEAE4;
+    --ink-secondary: #A6A39B;
+    --ink-muted: #78756E;
+
+    --border-hairline: #2A2F33;
+    --border-strong: #454C52;
+
+    --accent-action: #F59E0B;
+    --accent-action-hover: #FBBF24;
+    --accent-action-ink: #111315;
+    --accent-wash: #261D0B;
+
+    --msb-accent: #60A5FA;
+    --msb-wash: #132038;
+    --lsb-accent: #34D399;
+    --lsb-wash: #0D2920;
+
+    --state-danger: #F87171;
+    --state-danger-wash: #2C1416;
+    --state-ok: #34D399;
+    --state-ok-wash: #0D2920;
+
+    --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+  }
+}
