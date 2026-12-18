@@ -8,7 +8,7 @@ RadixLab replaces generic AI gradients, floating marketing cards, and emoji icon
 - **Dark Theme ("Oscilloscope Graphite"):** Deep graphite canvas (`--bg-canvas: #0D0F10`), instrument slate surfaces (`--bg-surface: #15181A`), and subtle hairline borders (`--border-hairline: #2A2F33`).
 
 ## 2. Colour & State Architecture
-- **Action Accent (`--accent-action`):** Signal Amber (`#C25E00` in Light, `#F59E0B` in Dark). Used strictly for interactive primary actions, radix-point markers, and highlighted result digits — never shared with pass/fail status tokens.
+- **Action Accent (`--accent-action`):** Signal Amber (`#9A4700` in Light, `#F59E0B` in Dark). Used strictly for interactive primary actions, radix-point markers, and highlighted result digits — calibrated to `>= 5.3:1` WCAG AA contrast in both themes and never shared with pass/fail status tokens.
 - **MSB vs. LSB Structural Markers:**
   - **MSB (`--msb-accent` / `--msb-wash`):** Cobalt register accent paired with a `3px` top border (`border-top-width: var(--border-width-double)`) and explicit `MSB` pill badge.
   - **LSB (`--lsb-accent` / `--lsb-wash`):** Emerald register accent paired with a `3px` bottom border (`border-bottom-width: var(--border-width-double)`) and explicit `LSB` pill badge.

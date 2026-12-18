@@ -122,8 +122,13 @@ export function buildShortcutDerivation(
     const width: 3 | 4 = partnerBase === 8 ? 3 : 4;
     const codeLabel = width === 3 ? '4-2-1 Triad' : '8-4-2-1 Nibble';
 
-    let intBits = binaryOutput.intStr;
-    let fracBits = binaryOutput.fracStr;
+    let intBits = parsed.base === 2 ? parsed.intDigits : binaryOutput.intStr;
+    let fracBits =
+      parsed.base === 2
+        ? convertedTarget.terminates
+          ? parsed.fracDigits
+          : parsed.fracDigits.slice(0, width * convertedTarget.fracStr.length)
+        : binaryOutput.fracStr;
 
     if (fromBase !== 2) {
       intBits = parsed.intDigits
@@ -156,7 +161,7 @@ export function buildShortcutDerivation(
     return {
       kind: 'bit-grouping',
       title: `${codeLabel} Grouping Shortcut`,
-      badge: `${fromBase} = 2^${fromBase === 2 ? width : Math.log2(fromBase)} -> Direct ${width}-Bit Map`,
+      badge: `${partnerBase} = 2^${width} -> Direct ${width}-Bit Map`,
       whyFaster: `Bypasses Base-10 conversion completely because Base ${partnerBase} is a power of 2 (2^${width}).`,
       steps,
       groupWidth: width,
@@ -220,9 +225,10 @@ export function buildShortcutDerivation(
 
   // Case 3: Binary <-> Decimal via Direct Power-of-Two Weight Table
   if ((fromBase === 2 && toBase === 10) || (fromBase === 10 && toBase === 2)) {
-    const intBits = binaryOutput.intStr;
-    const fracBits = binaryOutput.fracStr;
+    const intBits = fromBase === 2 ? parsed.intDigits : binaryOutput.intStr;
+    const fracBits = fromBase === 2 ? parsed.fracDigits : binaryOutput.fracStr;
     const totalLen = intBits.length + fracBits.length;
+    const totalActiveOnes = (intBits + fracBits).split('').filter((c) => c === '1').length;
     const powerWeights: PowerWeightItem[] = [];
 
     if (totalLen <= 24) {
@@ -245,6 +251,12 @@ export function buildShortcutDerivation(
     }
 
     const activeWeights = powerWeights.filter((w) => w.bit === '1').map((w) => w.weightStr);
+    const activeSummary =
+      activeWeights.length > 0
+        ? `${activeWeights.join(' + ')}${fromBase === 10 && !binaryOutput.terminates ? ' + ...' : ''}`
+        : totalActiveOnes > 0
+          ? `${totalActiveOnes} active 1-bit weights summed across ${totalLen} bit positions (see Stage 1 positional table for full breakdown)`
+          : '';
 
     return {
       kind: 'power-weights',
@@ -259,15 +271,13 @@ export function buildShortcutDerivation(
           ? [
               'List descending powers of 2 up to your number (... 64, 32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125).',
               'Mark 1 under the largest power that fits, subtract it, and repeat with the remainder.',
-              activeWeights.length > 0
-                ? `Active weights used: ${activeWeights.join(' + ')}${binaryOutput.terminates ? '' : ' + ...'}.`
-                : 'All weights are 0.',
+              activeSummary ? `Active weights used: ${activeSummary}.` : 'All weights are 0.',
             ]
           : [
               'Label integer bits right-to-left with 1, 2, 4, 8, 16, 32... and fractional bits left-to-right with 0.5, 0.25, 0.125...',
               'Cross out every column holding a 0.',
-              activeWeights.length > 0
-                ? `Sum only the active 1-bit weights: ${activeWeights.join(' + ')}.`
+              activeSummary
+                ? `Sum only the active 1-bit weights: ${activeSummary}.`
                 : 'No 1 bits are active; total is 0.',
             ],
       sourceGroups: [],
@@ -288,6 +298,18 @@ export function buildShortcutDerivation(
       acc = next;
     }
   }
+
+  const nonDecWidth: 3 | 4 = nonDecBase === 16 ? 4 : 3;
+  const nonDecIntDigits = fromBase !== 10 ? parsed.intDigits : convertedTarget.intStr;
+  const nonDecFracDigits = fromBase !== 10 ? parsed.fracDigits : convertedTarget.fracStr;
+  const nonDecIntBits = nonDecIntDigits
+    .split('')
+    .map((d) => digitToFixedBits(d, nonDecWidth))
+    .join('');
+  const nonDecFracBits = nonDecFracDigits
+    .split('')
+    .map((d) => digitToFixedBits(d, nonDecWidth))
+    .join('');
 
   return {
     kind: 'horner-nested',
@@ -314,7 +336,7 @@ export function buildShortcutDerivation(
             `Group the resulting binary bits around the radix point into blocks of ${nonDecBase === 16 ? '4 (8-4-2-1 nibbles)' : '3 (4-2-1 triads)'}.`,
             `Read off the Base-${nonDecBase} digits (${convertedTarget.formatted}) without doing long division by ${nonDecBase}.`,
           ],
-    sourceGroups: buildBitGroups(binaryOutput.intStr, binaryOutput.fracStr, nonDecBase === 16 ? 4 : 3),
+    sourceGroups: buildBitGroups(nonDecIntBits, nonDecFracBits, nonDecWidth),
     hornerSteps,
   };
 }

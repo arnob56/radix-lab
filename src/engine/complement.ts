@@ -394,3 +394,32 @@ export function decodeBinaryRegister(
     twosExpansionFormula,
   };
 }
+
+export function autoSelectComplementRegister(
+  rawDecimal: string,
+  currentWidth: BitWidth,
+  currentFracBits: number,
+): { bitWidth: BitWidth; fracBits: number } {
+  const currentCheck = computeComplementFromDecimal(rawDecimal, currentWidth, currentFracBits);
+  if (currentCheck.ok && currentCheck.twosValid) {
+    return { bitWidth: currentWidth, fracBits: currentFracBits };
+  }
+
+  const candidateWidths: BitWidth[] = [8, 16, 32];
+  for (const w of candidateWidths) {
+    if (w < currentWidth) continue;
+    const allowedFrac = w === 8 ? [0, 2, 4] : [0, 2, 4, 8];
+    for (const f of allowedFrac) {
+      const check = computeComplementFromDecimal(rawDecimal, w, f);
+      if (check.ok && check.twosValid) {
+        return { bitWidth: w, fracBits: f };
+      }
+    }
+  }
+
+  const hasDot = rawDecimal.includes('.');
+  return {
+    bitWidth: 32,
+    fracBits: hasDot ? 8 : 0,
+  };
+}

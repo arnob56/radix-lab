@@ -14,15 +14,15 @@
   /* Ink Hierarchy */
   --ink-primary: #171614;
   --ink-secondary: #524E48;
-  --ink-muted: #78736B;
+  --ink-muted: #5C574F;
 
   /* Borders & Hairlines */
   --border-hairline: #D6D2C9;
   --border-strong: #A8A297;
 
-  /* Action Accent — Signal Amber / Burnt Ochre (distinct from status hues) */
-  --accent-action: #C25E00;
-  --accent-action-hover: #A64F00;
+  /* Action Accent — Signal Amber / Burnt Ochre (distinct from status hues, >= 5.3:1 contrast) */
+  --accent-action: #9A4700;
+  --accent-action-hover: #7C3800;
   --accent-action-ink: #FFFFFF;
   --accent-wash: #FDF3E7;
 
@@ -109,8 +109,8 @@
   --bg-well-hover: #252A2E;
 
   --ink-primary: #ECEAE4;
-  --ink-secondary: #A6A39B;
-  --ink-muted: #78756E;
+  --ink-secondary: #B8B5AC;
+  --ink-muted: #9C988F;
 
   --border-hairline: #2A2F33;
   --border-strong: #454C52;
@@ -141,8 +141,8 @@
     --bg-well-hover: #252A2E;
 
     --ink-primary: #ECEAE4;
-    --ink-secondary: #A6A39B;
-    --ink-muted: #78756E;
+    --ink-secondary: #B8B5AC;
+    --ink-muted: #9C988F;
 
     --border-hairline: #2A2F33;
     --border-strong: #454C52;

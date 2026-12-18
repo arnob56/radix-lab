@@ -138,4 +138,82 @@ describe('Exact Radix Conversion, Fractional Arithmetic, MSB/LSB & Shortcuts', (
       expect(decBin.shortcut.kind).toBe('power-weights');
     }
   });
+
+  it('prevents false Exact status on truncated fractions, preserves fromBase input, and aligns shortcuts & cycle hits', () => {
+    // Issue #1: 0.001 (Base 16 -> Base 2) needs 12 bits; at precision=8 it is truncated so terminates must be false
+    const hexSmall = convertAllBases('0.001', 16, 2, 8);
+    expect(hexSmall.ok).toBe(true);
+    if (hexSmall.ok) {
+      expect(hexSmall.outputs[2].terminates).toBe(false);
+      expect(hexSmall.outputs[16].formatted).toBe('0.001');
+    }
+
+    // Issue #1: fromBase self-readout must never truncate user's own Base-2 input
+    const longBin = convertAllBases('0.000000001', 2, 10, 8);
+    expect(longBin.ok).toBe(true);
+    if (longBin.ok) {
+      expect(longBin.outputs[2].formatted).toBe('0.000000001');
+      expect(longBin.outputs[10].formatted).toBe('0.001953125');
+      expect(longBin.shortcut.steps.join(' ')).not.toContain('No 1 bits are active');
+    }
+
+    // Issue #2: 0.1 (Base 10 -> Base 16, precision=8) shortcut digits must match displayed 8 hex digits 19999999
+    const decToHexRepeat = convertAllBases('0.1', 10, 16, 8);
+    expect(decToHexRepeat.ok).toBe(true);
+    if (decToHexRepeat.ok) {
+      const fracShortcutDigits = decToHexRepeat.shortcut.sourceGroups
+        .filter((g) => g.isFractional)
+        .map((g) => g.digit)
+        .join('');
+      expect(fracShortcutDigits).toBe('19999999');
+    }
+
+    // Issue #2: 0.123 (Base 8 -> Base 10, precision=8) shortcut must keep exact octal digits 123
+    const octToDec = convertAllBases('0.123', 8, 10, 8);
+    expect(octToDec.ok).toBe(true);
+    if (octToDec.ok) {
+      const fracOctDigits = octToDec.shortcut.sourceGroups
+        .filter((g) => g.isFractional)
+        .map((g) => g.digit)
+        .join('');
+      expect(fracOctDigits).toBe('123');
+    }
+
+    // Issue #3: repeatedCycleHit fires on 0.1 (Base 10 -> Base 2) when remainder first repeats
+    const decToBinRepeat = convertAllBases('0.1', 10, 2, 8);
+    expect(decToBinRepeat.ok).toBe(true);
+    if (decToBinRepeat.ok) {
+      expect(decToBinRepeat.proof.fracMultSteps.some((s) => s.repeatedCycleHit)).toBe(true);
+    }
+
+    // Issue #4: >24-bit input must not claim all weights are 0
+    const huge = convertAllBases('FFFFFFFFFFFFFFFF', 16, 10, 8);
+    const hugeBin = convertAllBases('1111111111111111111111111', 2, 10, 8);
+    expect(huge.ok && hugeBin.ok).toBe(true);
+    if (hugeBin.ok) {
+      expect(hugeBin.shortcut.steps.join(' ')).not.toContain('No 1 bits are active');
+    }
+
+    // Issue #5: 2^-49 in Base 2 -> Base 10 still terminates cleanly in Decimal
+    const deepDyadic = convertAllBases(`0.${'0'.repeat(48)}1`, 2, 10, 8);
+    expect(deepDyadic.ok).toBe(true);
+    if (deepDyadic.ok) {
+      expect(deepDyadic.outputs[10].terminates).toBe(true);
+      expect(deepDyadic.outputs[10].formatted.endsWith('5')).toBe(true);
+    }
+
+    // Issue #6: badge text for 2 -> 8 says "8 = 2^3" (never "2 = 2^3")
+    const binToOct = convertAllBases('101111', 2, 8, 8);
+    expect(binToOct.ok).toBe(true);
+    if (binToOct.ok) {
+      expect(binToOct.shortcut.badge).toContain('8 = 2^3');
+    }
+
+    // Issue #11: register for Base 16 input 0.19A keeps all 12 fractional bits so bit toggling loses zero precision
+    const hexReg = convertAllBases('0.19A', 16, 2, 8);
+    expect(hexReg.ok).toBe(true);
+    if (hexReg.ok) {
+      expect(hexReg.register.unsignedBinary).toBe('0.00011001101');
+    }
+  });
 });

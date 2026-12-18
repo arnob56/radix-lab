@@ -245,7 +245,7 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                       <span className="readout-base-radix">Base {b.base}</span>
                     </div>
 
-                    <div>
+                    <div className="readout-value-col">
                       <div className="readout-value">{out ? out.formatted : '—'}</div>
                       {out && !out.terminates && out.cycleNotation && (
                         <span className="pill-tag">Repeating: {out.cycleNotation}</span>
@@ -485,7 +485,9 @@ export const BaseConversionView: React.FC<BaseConversionViewProps> = ({
                         bundle.outputs[toBase].terminates ? 'badge-ok' : ''
                       }`}
                     >
-                      {bundle.outputs[toBase].terminates ? 'Exact Representation' : `Rounded to ${precision} places`}
+                      {bundle.outputs[toBase].terminates
+                        ? 'Exact Representation'
+                        : `Truncated to ${precision} places`}
                     </span>
                   </div>
                   <div className="formula-box">

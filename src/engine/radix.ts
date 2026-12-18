@@ -249,7 +249,7 @@ function convertFractionToBase(
   // For Base 10 target, every Base 2/8/10/16 finite fraction terminates!
   // Allow enough precision in Base 10 when exact termination fits within 24 digits, or respect maxFracDigits for repeating targets.
   const b = BigInt(targetBase);
-  const searchLimit = Math.max(maxFracDigits, 48);
+  const searchLimit = targetBase === 10 ? Math.max(maxFracDigits, 256) : Math.max(maxFracDigits, 48);
   const allDigits: string[] = [];
   const steps: FracMultiplicationStep[] = [];
   const seenRemainders = new Map<bigint, number>();
@@ -258,6 +258,7 @@ function convertFractionToBase(
   let terminates = false;
   let cycleStart: number | null = null;
   let cycleEnd: number | null = null;
+  let markedCycleStep = false;
 
   for (let i = 0; i < searchLimit; i++) {
     if (rem === 0n) {
@@ -273,16 +274,22 @@ function convertFractionToBase(
       seenRemainders.set(rem, i);
     }
 
-    const inputDec = rationalToExactDecimalString(rem, fracDen, 20);
+    const inputDec = rationalToExactDecimalString(rem, fracDen, 24);
     const prodNum = rem * b;
     const carryBig = prodNum / fracDen;
     const carryDec = Number(carryBig);
     const carryDigit = DIGITS[carryDec];
     const nextRem = prodNum % fracDen;
-    const productDec = rationalToExactDecimalString(prodNum, fracDen, 20);
-    const nextRemDec = rationalToExactDecimalString(nextRem, fracDen, 20);
+    const productDec = rationalToExactDecimalString(prodNum, fracDen, 24);
+    const nextRemDec = rationalToExactDecimalString(nextRem, fracDen, 24);
 
     allDigits.push(carryDigit);
+
+    const closesCycleHere =
+      !markedCycleStep && nextRem !== 0n && seenRemainders.has(nextRem);
+    if (closesCycleHere) {
+      markedCycleStep = true;
+    }
 
     if (i < maxFracDigits) {
       steps.push({
@@ -293,7 +300,7 @@ function convertFractionToBase(
         carryDec,
         carryDigit,
         remainderFractionDec: nextRemDec,
-        repeatedCycleHit: cycleStart !== null && cycleEnd === i + 1,
+        repeatedCycleHit: closesCycleHere,
       });
     }
 
@@ -310,6 +317,7 @@ function convertFractionToBase(
   // For Base 10 exact decimal display, keep exact digits if it terminated within searchLimit
   const displayLimit = targetBase === 10 && terminates ? allDigits.length : maxFracDigits;
   const fracStr = allDigits.slice(0, displayLimit).join('');
+  const exactWithinDisplay = terminates && allDigits.length <= displayLimit;
 
   let cycleNotation: string | undefined;
   let cycleDigits: string | undefined;
@@ -321,7 +329,7 @@ function convertFractionToBase(
 
   return {
     fracStr,
-    terminates,
+    terminates: exactWithinDisplay,
     cycleNotation,
     cycleDigits,
     steps,
@@ -370,9 +378,26 @@ function buildPositionalTerms(parsed: ValidParsedRadix): PositionalTerm[] {
 }
 
 function buildBitRegister(parsed: ValidParsedRadix, binaryOut: BaseOutput): BitRegisterModel {
-  // If user is typing directly in Base 2, preserve their leading/trailing zeros on the bit tape (up to 64 cells) so bit toggling never jumps columns unexpectedly!
-  const intBitsFull = parsed.base === 2 ? parsed.rawIntDigits : binaryOut.intStr;
-  const fracBitsFull = parsed.base === 2 ? parsed.rawFracDigits : binaryOut.fracStr;
+  let intBitsFull = binaryOut.intStr;
+  let fracBitsFull = binaryOut.fracStr;
+
+  if (parsed.base === 2) {
+    intBitsFull = parsed.rawIntDigits;
+    fracBitsFull = parsed.rawFracDigits;
+  } else if (parsed.base === 8 || parsed.base === 16) {
+    const w = parsed.base === 8 ? 3 : 4;
+    intBitsFull =
+      parsed.intDigits
+        .split('')
+        .map((d) => DIGITS.indexOf(d).toString(2).padStart(w, '0'))
+        .join('')
+        .replace(/^0+(?=\d)/, '') || '0';
+    fracBitsFull = parsed.fracDigits
+      .split('')
+      .map((d) => DIGITS.indexOf(d).toString(2).padStart(w, '0'))
+      .join('')
+      .replace(/0+$/, '');
+  }
 
   const MAX_CELLS = 32;
   let truncatedDisplay = false;
@@ -511,6 +536,24 @@ export function convertAllBases(
   const multStepsByBase = {} as Record<Base, FracMultiplicationStep[]>;
 
   for (const b of bases) {
+    if (b === fromBase) {
+      const formattedUnsigned =
+        parsed.fracDigits.length > 0
+          ? `${parsed.intDigits}.${parsed.fracDigits}`
+          : parsed.intDigits;
+      divStepsByBase[b] = [];
+      multStepsByBase[b] = [];
+      outputs[b] = {
+        base: b,
+        signPrefix,
+        intStr: parsed.intDigits,
+        fracStr: parsed.fracDigits,
+        formatted: `${signPrefix}${formattedUnsigned}`,
+        terminates: true,
+      };
+      continue;
+    }
+
     const intConv = convertIntegerToBase(parsed.intValue, b);
     const fracConv = convertFractionToBase(parsed.fracNum, parsed.fracDen, b, maxFracDigits);
 

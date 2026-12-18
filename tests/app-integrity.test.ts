@@ -86,4 +86,55 @@ describe('UI Component Anti-Slop & Accessibility Integrity', () => {
     expect(html).toContain('MSB');
     expect(html).toContain('LSB');
   });
+
+  it('shows dash instead of Overflow on invalid complement input, uses decoded width in heading, and labels truncated fractions accurately', () => {
+    const invalidCompHtml = renderToStaticMarkup(
+      React.createElement(ComplementView, {
+        direction: 'encode',
+        decimalInput: 'abc',
+        binaryInput: '11010110',
+        bitWidth: 8,
+        fracBits: 0,
+        onDirectionChange: () => {},
+        onDecimalChange: () => {},
+        onBinaryChange: () => {},
+        onBitWidthChange: () => {},
+        onFracBitsChange: () => {},
+      }),
+    );
+    expect(invalidCompHtml).not.toContain('>Overflow<');
+
+    const wideDecodeHtml = renderToStaticMarkup(
+      React.createElement(ComplementView, {
+        direction: 'decode',
+        decimalInput: '-42',
+        binaryInput: '101101010',
+        bitWidth: 8,
+        fracBits: 0,
+        onDirectionChange: () => {},
+        onDecimalChange: () => {},
+        onBinaryChange: () => {},
+        onBitWidthChange: () => {},
+        onFracBitsChange: () => {},
+      }),
+    );
+    expect(wideDecodeHtml).toContain('Signed 9-Bit');
+
+    const truncatedBaseHtml = renderToStaticMarkup(
+      React.createElement(BaseConversionView, {
+        inputValue: '0.1',
+        fromBase: 10,
+        toBase: 2,
+        precision: 8,
+        onInputChange: () => {},
+        onFromBaseChange: () => {},
+        onToBaseChange: () => {},
+        onSwapBases: () => {},
+        onPrecisionChange: () => {},
+        onInspectComplement: () => {},
+      }),
+    );
+    expect(truncatedBaseHtml).toContain('Truncated to 8 places');
+    expect(truncatedBaseHtml).not.toContain('Rounded to 8 places');
+  });
 });

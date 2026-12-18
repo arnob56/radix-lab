@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  autoSelectComplementRegister,
   computeComplementFromDecimal,
   decodeBinaryRegister,
 } from '../src/engine/complement';
@@ -82,5 +83,13 @@ describe("1's Complement & 2's Complement Engine (Integer + Fixed-Point + First-
     expect(negZero.isOnesNegativeZero).toBe(true);
     expect(negZero.onesComplementDec).toBe('-0');
     expect(negZero.twosComplementDec).toBe('-1');
+  });
+
+  it('auto-selects a valid register width and fractional bit count when bridging negative values like -25.625', () => {
+    const picked = autoSelectComplementRegister('-25.625', 8, 0);
+    expect(picked.bitWidth).toBe(16);
+    expect(picked.fracBits).toBe(4);
+    const verified = computeComplementFromDecimal('-25.625', picked.bitWidth, picked.fracBits);
+    expect(verified.ok && verified.twosValid).toBe(true);
   });
 });

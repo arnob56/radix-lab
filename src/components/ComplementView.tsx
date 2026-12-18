@@ -86,6 +86,8 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
         : '0'.repeat(bitWidth);
 
   const regModel = buildComplementCells(activeBitsForRegister, effectiveFracBits);
+  const displayWidth = direction === 'decode' && decoded.ok ? decoded.width : bitWidth;
+  const qFormat = `Q${displayWidth - effectiveFracBits}.${effectiveFracBits}`;
 
   const handleToggleRegisterBit = (bitIndexFromLeft: number) => {
     const nextBits = toggleRegisterBit(activeBitsForRegister, bitIndexFromLeft);
@@ -98,8 +100,6 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
       }
     }
   };
-
-  const qFormat = `Q${bitWidth - effectiveFracBits}.${effectiveFracBits}`;
 
   return (
     <>
@@ -255,30 +255,38 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
                 <div className="summary-tile">
                   <span className="summary-tile-label">1&apos;s Complement</span>
                   <span className="summary-tile-value">
-                    {encoded.ok && encoded.onesValid && encoded.formattedOnesBits
-                      ? encoded.formattedOnesBits
-                      : 'Overflow'}
+                    {!encoded.ok
+                      ? '—'
+                      : encoded.onesValid && encoded.formattedOnesBits
+                        ? encoded.formattedOnesBits
+                        : 'Overflow'}
                   </span>
                   <span className="field-meta">
-                    {encoded.hasNegativeZeroNote
-                      ? `Note: ${'1'.repeat(bitWidth)} is -0`
-                      : encoded.onesValid
-                        ? 'Bitwise invert if negative'
-                        : `Range [${encoded.onesMinDec}, +${encoded.onesMaxDec}]`}
+                    {!encoded.ok
+                      ? 'Awaiting valid input'
+                      : encoded.hasNegativeZeroNote
+                        ? `Note: ${'1'.repeat(bitWidth)} is -0`
+                        : encoded.onesValid
+                          ? 'Bitwise invert if negative'
+                          : `Range [${encoded.onesMinDec}, +${encoded.onesMaxDec}]`}
                   </span>
                 </div>
 
                 <div className="summary-tile">
                   <span className="summary-tile-label">2&apos;s Complement</span>
                   <span className="summary-tile-value">
-                    {encoded.ok && encoded.twosValid && encoded.formattedTwosBits
-                      ? encoded.formattedTwosBits
-                      : 'Overflow'}
+                    {!encoded.ok
+                      ? '—'
+                      : encoded.twosValid && encoded.formattedTwosBits
+                        ? encoded.formattedTwosBits
+                        : 'Overflow'}
                   </span>
                   <span className="field-meta">
-                    {encoded.ok && encoded.twosValid && encoded.twosHex
-                      ? `Hex: 0x${encoded.twosHex}`
-                      : `Range [${encoded.twosMinDec}, +${encoded.twosMaxDec}]`}
+                    {!encoded.ok
+                      ? 'Awaiting valid input'
+                      : encoded.twosValid && encoded.twosHex
+                        ? `Hex: 0x${encoded.twosHex}`
+                        : `Range [${encoded.twosMinDec}, +${encoded.twosMaxDec}]`}
                   </span>
                 </div>
               </div>
@@ -318,7 +326,7 @@ export const ComplementView: React.FC<ComplementViewProps> = ({
       {((direction === 'encode' && encoded.ok && encoded.twosValid) ||
         (direction === 'decode' && decoded.ok)) && (
         <BitRegisterStrip
-          title={`Signed ${bitWidth}-Bit 2's Complement Register (${qFormat})`}
+          title={`Signed ${displayWidth}-Bit 2's Complement Register (${qFormat})`}
           subtitle="MSB carries negative sign weight (-2^(N-1)); all remaining bits carry positive positional weights. Click any bit to toggle."
           cells={regModel.cells}
           msb={regModel.msb}

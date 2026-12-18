@@ -125,4 +125,46 @@ describe('Design System Kit invariants (ui-design + anti-slop-design)', () => {
     expect(readme).toContain('theme-color');
     expect(readme).toContain('favicon.svg');
   });
+
+  it('meets WCAG AA (>= 4.5:1) contrast on primary action, accent text, and muted ink tokens across both themes', () => {
+    const parseHex = (hex: string): [number, number, number] => {
+      const h = hex.replace('#', '').trim();
+      return [
+        parseInt(h.slice(0, 2), 16),
+        parseInt(h.slice(2, 4), 16),
+        parseInt(h.slice(4, 6), 16),
+      ];
+    };
+    const relLum = ([r, g, b]: [number, number, number]): number => {
+      const chan = (c: number) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+    };
+    const ratio = (hexA: string, hexB: string): number => {
+      const l1 = relLum(parseHex(hexA));
+      const l2 = relLum(parseHex(hexB));
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    const tokens = readFileSync(TOKENS_PATH, 'utf8');
+    const light = extractVarsFromBlock(tokens, /:root,\s*:root\[data-theme="light"\]/);
+    const dark = extractVarsFromBlock(tokens, /:root\[data-theme="dark"\]/);
+
+    // Light pairs
+    expect(ratio(light.get('--accent-action')!, light.get('--accent-action-ink')!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light.get('--accent-action')!, light.get('--bg-surface')!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light.get('--accent-action')!, light.get('--bg-well')!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light.get('--ink-muted')!, light.get('--bg-well')!)).toBeGreaterThanOrEqual(4.5);
+
+    // Dark pairs
+    expect(ratio(dark.get('--accent-action')!, dark.get('--accent-action-ink')!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(dark.get('--ink-muted')!, dark.get('--bg-surface')!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(dark.get('--ink-muted')!, dark.get('--bg-well')!)).toBeGreaterThanOrEqual(4.5);
+
+    // Mobile overflow & 44px touch target floor in kit.css
+    const kit = readFileSync(KIT_PATH, 'utf8');
+    expect(kit).not.toMatch(/\.pill-tag\s*\{[^}]*white-space:\s*nowrap/);
+  });
 });

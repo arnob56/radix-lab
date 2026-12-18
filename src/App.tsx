@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { Base, BitWidth } from './engine/types';
+import { autoSelectComplementRegister } from './engine/complement';
 import { SPECIMEN_PRESETS, TopBar, type SpecimenPreset, type WorkbenchMode } from './components/TopBar';
 import { BaseConversionView } from './components/BaseConversionView';
 import { ComplementView, type ComplementDirection } from './components/ComplementView';
@@ -147,14 +148,12 @@ export const App: React.FC = () => {
   };
 
   const handleInspectComplement = (decimalVal: string) => {
-    const hasDot = decimalVal.includes('.');
+    const picked = autoSelectComplementRegister(decimalVal, bitWidth, fracBits);
     setMode('complement');
     setCompDir('encode');
     setCompDec(decimalVal);
-    if (hasDot && fracBits === 0) {
-      setFracBits(4);
-      if (bitWidth < 8) setBitWidth(8);
-    }
+    setBitWidth(picked.bitWidth);
+    setFracBits(picked.fracBits);
   };
 
   const activePreset = SPECIMEN_PRESETS.find((p) =>
