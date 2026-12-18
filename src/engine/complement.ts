@@ -211,7 +211,7 @@ export function computeComplementFromDecimal(
         const addBit: '0' | '1' = i === width - 1 ? '1' : '0';
         const carryIn: '0' | '1' = carry === 1 ? '1' : '0';
         const oBit = inverted[i] as '0' | '1';
-        const sum = (oBit === '1' ? 1 : 0) + (addBit === '1' ? 1 : 0) + carry;
+        const sum: number = (oBit === '1' ? 1 : 0) + (addBit === '1' ? 1 : 0) + carry;
         const rBit: '0' | '1' = sum % 2 === 1 ? '1' : '0';
         const cOut: '0' | '1' = sum >= 2 ? '1' : '0';
         carry = sum >= 2 ? 1 : 0;
